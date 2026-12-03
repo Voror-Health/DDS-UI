@@ -352,7 +352,10 @@ where they would use them.
   branches, unchanged, and were not run here; the page loads on demo3 since the 2026-11-24 fix. Add Feed's SQL was
   run against MySQL 8.4 with the reader's `schema.sql`. A real reader instance has not been restarted to poll a feed
   the UI added. The dialog was checked in a browser against a mock API only.
-- The Casdoor logout URL (`/api/logout?redirect_uri=...&client_id=...`) is the one vhp-datasteward's SPA uses.
+- Logout (changed 2026-12-02) calls Casdoor's `/api/logout?id_token_hint=<access token>&post_logout_redirect_uri=<callback>`,
+  which expires the token and redirects to the callback and so to the login page. The earlier `redirect_uri` / `client_id`
+  form left the user on Casdoor's JSON answer. The requests were checked against Casdoor v4.26.0, not yet the button in a
+  browser. If the token has already expired, or Casdoor no longer knows it, Casdoor still answers with JSON.
 - Queue Server Admin's shell scripts (`runNohup.sh`, `kill.sh`, `restart.sh`, ...) and EC2-via-`ubuntu@localhost`
   are as the dds-ui port had them; they were never seen working.
 - JSON for library items (System Config, JAXB-generated classes) under Jersey 3's Jackson provider: field names

@@ -191,14 +191,20 @@ const Casdoor = {
     return this.roles().includes('vhp_ui_admin')
   },
 
+  /**
+   * Ends the Casdoor session and returns to its login page. Casdoor only redirects back when it is given the token
+   * (which it then expires) and an address on the application's redirect list: the callback, which sends a browser
+   * without a token to the login page. Anything else leaves the user on Casdoor's raw JSON answer.
+   */
   async logout() {
     if (refreshTimer) clearTimeout(refreshTimer)
+    const token = accessToken
     clearTokens()
     try {
       const cfg = await loadConfig()
-      const redirect = encodeURIComponent(`${window.location.origin}${getAppBasePath()}`)
-      // same logout call as the vhp-datasteward SPA
-      window.location.href = `${cfg.endpoint}/api/logout?redirect_uri=${redirect}&client_id=${encodeURIComponent(cfg.clientId)}`
+      if (!token) throw new Error('not logged in')
+      const params = new URLSearchParams({ id_token_hint: token, post_logout_redirect_uri: callbackUrl() })
+      window.location.href = `${cfg.endpoint}/api/logout?${params}`
     } catch {
       window.location.reload()
     }

@@ -72,6 +72,12 @@ from the reader's `schema.sql`:
 - The configuration id and instance may contain only letters, digits, `.`, `_` and `-`. A new feed can't be put on
   the `NOT_USED` instance (that is where retired feeds are kept).
 - Port is 1–65535; poll frequency and data frequency are at least 1.
+- **Hostname is optional (2026-12-03).** Without one, vhp-sftpreader reads the remote path as a folder on its own
+  server (`ConnectionActivator` → `FileConnection`), as vhp-demo's `test-emis` feed does. Then only the remote path
+  is required. Port, username, client keys, client password and host public key are stored as `''` / `0` (the
+  columns are NOT NULL), and the form disables them. With a hostname, they are all required as before. Before this, the
+  form forced a hostname and a client private key, so a local-folder feed made in the UI went to `SftpConnection` and
+  failed with JSch "invalid privatekey".
 - The client public key is optional (often blank in test). vhp-sftpreader never reads it, and the column is
   `NOT NULL`, so a blank key is stored as `''`.
 
@@ -127,6 +133,8 @@ actions are **Edit**, **Retire** or **Reinstate**, and **Delete** (only for feed
     configuration with its interface type, and their stored files are found through the root path.
   - **Private keys and passwords are never sent to the browser.** The form shows "set - leave blank to keep";
     a blank field keeps the stored value.
+  - **Clearing the hostname** makes the feed read a local folder and clears its stored client key and password
+    (the form warns). A stored `''` doesn't count as a key, so switching a local feed back to SFTP asks for both.
   - **Clearing the SharingAgreementGuid** removes its kvp row.
   - **Moving to another instance** needs both instances restarted.
   - **Conflicts:** the edit is checked against a `version` hash taken when the form was loaded, so a concurrent change
@@ -319,8 +327,8 @@ Point the queue reader's `emis_config` → `missing_code_fix` → `dds-ui-url` a
   `PostgresDriverOnClasspathTest` (core's `ConnectionManager.isPostgreSQL()` works on a MySQL connection),
   `SftpReaderDbTest` (the `sftpreader`/`database` row format, MySQL only, pool settings, no password in `toString`,
   and `SftpReaderEndpoint` no longer uses `ConnectionManager`),
-  `FeedValidatorTest` (every Add Feed / interface type check and length limit, the edit mode, content types from the
-  message format list, and that only MySQL 1062/1451 map to 409),
+  `FeedValidatorTest` (every Add Feed / interface type check and length limit, the edit mode, local-folder feeds
+  without a hostname, content types from the message format list, and that only MySQL 1062/1451 map to 409),
   `MessageFormatsTest` (the row, the fallbacks, adding formats, an invalid row is never overwritten, and the seed
   script holds exactly `MessageFormats.DEFAULTS`), `SftpReaderFeedEditorTest` (version hash, no secrets in GET, lock results, delete order).
 - `Tomcat11SmokeTest` also checks:
@@ -329,7 +337,7 @@ Point the queue reader's `emis_config` → `missing_code_fix` → `dds-ui-url` a
   - the new GETs are routed;
   - `GET /api/messageFormats` falls back to the built-in list without a config DB, and `POST` is admin-only and
     validated.
-- `SftpReaderFeedMySqlIntegrationTest` (opt-in, 12 tests) runs against a real MySQL.
+- `SftpReaderFeedMySqlIntegrationTest` (opt-in, 13 tests) runs against a real MySQL.
   - It **drops and recreates** a database called `dds_ui_test_sftpreader` from `vhp-sftpreader`'s `schema.sql` for each
     test, so only point it at a throwaway server.
   - It covers: interface types with and without an id; 409s on duplicates; the six rows of Add Feed (new and existing
@@ -337,7 +345,8 @@ Point the queue reader's `emis_config` → `missing_code_fix` → `dds-ui-url` a
     back everything. Edit, retire, reinstate and delete: secrets are kept unless sent; a stale version gives 409; the
     interface type and root path are locked once a batch exists; moving to another instance; retire/reinstate
     (pause kept, history kept); delete only without batches; and a lock held by a second session (standing in for a
-    polling run) gives 409.
+    polling run) gives 409. Switching a feed from SFTP to a local folder and back, and adding a local-folder feed
+    (added 2026-12-03 and not yet run: the only MySQL to hand was a live demo box).
   - Run: `mvn test -Dtest='SftpReaderFeed*' "-Ddds.test.sftpreader.url=jdbc:mysql://127.0.0.1:33124/?useSSL=false&allowPublicKeyRetrieval=true" -Ddds.test.sftpreader.username=root -Ddds.test.sftpreader.password=`
   - Passed on MySQL 8.4 (2026-11-24).
 

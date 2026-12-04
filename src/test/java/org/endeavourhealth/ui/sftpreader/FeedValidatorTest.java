@@ -125,7 +125,6 @@ class FeedValidatorTest {
         assertRefused(r -> r.setSoftwareVersion(" "), "Software version is required");
         assertRefused(r -> r.setInterfaceTypeId(null), "Interface type is required");
         assertRefused(r -> r.setPollFrequencySeconds(null), "Poll frequency");
-        assertRefused(r -> r.setHostname(null), "SFTP hostname is required");
         assertRefused(r -> r.setRemotePath(null), "SFTP remote path is required");
         assertRefused(r -> r.setUsername(null), "SFTP username is required");
         assertRefused(r -> r.setClientPrivateKey(null), "Client private key is required");
@@ -136,6 +135,61 @@ class FeedValidatorTest {
         assertRefused(r -> r.setRecipientPublicKey(null), "Recipient public key is required");
         assertRefused(r -> r.setRecipientPrivateKey(null), "Recipient private key is required");
         assertRefused(r -> r.setRecipientPrivateKeyPassword(null), "Recipient private key password is required");
+    }
+
+    /** VHP 2026-12-03: no hostname = vhp-sftpreader reads the remote path as a local folder (FileConnection) */
+    @Test
+    void noHostnameMeansALocalFolderAndTheSftpFieldsAreStoredBlank() throws Exception {
+        for (String blank : new String[]{null, "", "   "}) {
+            for (boolean edit : new boolean[]{false, true}) {
+                JsonAddFeedRequest in = validFeed();
+                in.setHostname(blank);
+                in.setRemotePath(" /opt/sftpreader/sftp ");
+                // whatever else was sent is not stored: the reader never reads it for a local folder
+                JsonAddFeedRequest r = edit ? FeedValidator.validateEdit(in, "EMIS99") : FeedValidator.validate(in);
+                String what = (edit ? "edit" : "add") + ", hostname=" + blank;
+                assertEquals("", r.getHostname(), what);
+                assertEquals(0, r.getPort(), what);
+                assertEquals("/opt/sftpreader/sftp", r.getRemotePath(), what);
+                assertEquals("", r.getUsername(), what);
+                assertEquals("", r.getClientPublicKey(), what);
+                assertEquals("", r.getClientPrivateKey(), what + ": cleared, not kept, in an edit");
+                assertEquals("", r.getClientPrivateKeyPassword(), what + ": cleared, not kept, in an edit");
+                assertEquals("", r.getHostPublicKey(), what);
+                assertEquals("-----BEGIN PGP PRIVATE KEY BLOCK-----\nus", r.getRecipientPrivateKey(), what + ": PGP is unaffected");
+            }
+        }
+    }
+
+    @Test
+    void aLocalFolderNeedsOnlyTheRemotePath() throws Exception {
+        JsonAddFeedRequest in = validFeed();
+        in.setHostname(null);
+        in.setPort(null);
+        in.setUsername(null);
+        in.setClientPublicKey(null);
+        in.setClientPrivateKey(null);
+        in.setClientPrivateKeyPassword(null);
+        in.setHostPublicKey(null);
+        FeedValidator.validate(in);
+        assertRefused(r -> {
+            r.setHostname("");
+            r.setRemotePath(" ");
+        }, "SFTP remote path is required");
+        // the PGP settings are still required: the files are decrypted the same way
+        assertRefused(r -> {
+            r.setHostname("");
+            r.setRecipientPrivateKey(null);
+        }, "Recipient private key is required");
+    }
+
+    @Test
+    void aHostnameStillNeedsTheSftpFields() {
+        assertRefused(r -> r.setPort(null), "port");
+        assertRefused(r -> r.setUsername(" "), "SFTP username is required");
+        assertRefused(r -> r.setClientPrivateKey(null), "Client private key is required");
+        assertRefused(r -> r.setHostPublicKey(""), "Host public key is required");
+        assertRefused(r -> r.setHostname("x".repeat(101)), "SFTP hostname must be at most 100");
     }
 
     @Test

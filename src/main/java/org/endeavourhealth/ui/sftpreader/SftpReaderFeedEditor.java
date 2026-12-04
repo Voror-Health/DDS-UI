@@ -95,14 +95,14 @@ public final class SftpReaderFeedEditor {
         o.put("remotePath", f.remotePath());
         o.put("username", f.username());
         o.put("clientPublicKey", f.clientPublicKey());
-        o.put("clientPrivateKeySet", f.clientPrivateKey() != null);
-        o.put("clientPrivateKeyPasswordSet", f.clientPrivateKeyPassword() != null);
+        o.put("clientPrivateKeySet", isSet(f.clientPrivateKey()));
+        o.put("clientPrivateKeyPasswordSet", isSet(f.clientPrivateKeyPassword()));
         o.put("hostPublicKey", f.hostPublicKey());
         o.put("fileExtensionFilter", f.fileExtensionFilter());
         o.put("senderPublicKey", f.senderPublicKey());
         o.put("recipientPublicKey", f.recipientPublicKey());
-        o.put("recipientPrivateKeySet", f.recipientPrivateKey() != null);
-        o.put("recipientPrivateKeyPasswordSet", f.recipientPrivateKeyPassword() != null);
+        o.put("recipientPrivateKeySet", isSet(f.recipientPrivateKey()));
+        o.put("recipientPrivateKeyPasswordSet", isSet(f.recipientPrivateKeyPassword()));
         o.put("sharingAgreementGuid", f.sharingAgreementGuid());
         o.put("version", f.version());
         return o;
@@ -425,15 +425,23 @@ public final class SftpReaderFeedEditor {
         }
     }
 
-    /** the new secret, or the stored one when none was sent; 400 if neither exists */
+    /**
+     * the new secret, or the stored one when none was sent; 400 if neither exists. A stored '' counts as none: a
+     * local-folder feed stores its client key and password as '' (FeedValidator), so switching it to SFTP needs both.
+     */
     private static String keep(String sent, String stored, String label) throws FeedConfigException {
         if (sent != null) {
             return sent;
         }
-        if (stored == null) {
+        if (!isSet(stored)) {
             throw FeedConfigException.badRequest(label + " is required (none is stored for this feed)");
         }
         return stored;
+    }
+
+    /** a stored secret; '' is what a local-folder feed stores for its unused client key and password */
+    private static boolean isSet(String secret) {
+        return secret != null && !secret.isEmpty();
     }
 
     private static boolean diff(List<String> changed, String field, Object stored, Object sent) {

@@ -351,6 +351,49 @@ class SftpReaderFeedMySqlIntegrationTest {
         refused(404, () -> SftpReaderFeedEditor.getFeed(connection, "NOPE"));
     }
 
+    /** VHP 2026-12-03: a feed without a hostname reads a local folder; switching both ways */
+    @Test
+    void switchingBetweenSftpAndALocalFolder() throws Exception {
+        twoTypesOneFeed();
+        var stored = SftpReaderFeedEditor.getFeed(connection, "EMIS99");
+        JsonAddFeedRequest local = editOf(stored);
+        local.setHostname("");
+        local.setRemotePath("/opt/sftpreader/sftp");
+        SftpReaderFeedEditor.updateFeed(connection, FeedValidator.validateEdit(local, "EMIS99"), stored.get("version").asText());
+        assertEquals("|0|/opt/sftpreader/sftp||||||", scalar("SELECT CONCAT_WS('|', hostname, port, remote_path, username,"
+                + " client_public_key, client_private_key, client_private_key_password, host_public_key)"
+                + " FROM configuration_sftp WHERE configuration_id = 'EMIS99'"), "the SFTP secrets are cleared, not kept");
+        assertEquals("secret", scalar("SELECT recipient_private_key_password FROM configuration_pgp WHERE configuration_id = 'EMIS99'"));
+
+        var asLocal = SftpReaderFeedEditor.getFeed(connection, "EMIS99");
+        assertFalse(asLocal.get("clientPrivateKeySet").asBoolean());
+        assertFalse(asLocal.get("clientPrivateKeyPasswordSet").asBoolean());
+
+        // back to SFTP: the blank stored key doesn't count as one
+        JsonAddFeedRequest sftp = editOf(asLocal);
+        sftp.setHostname("sftp.example.test");
+        sftp.setPort(22);
+        sftp.setUsername("sftp-user");
+        sftp.setHostPublicKey("ssh-rsa AAAA host");
+        refused(400, () -> SftpReaderFeedEditor.updateFeed(connection, FeedValidator.validateEdit(sftp, "EMIS99"),
+                asLocal.get("version").asText()));
+        sftp.setClientPrivateKey("-----BEGIN RSA PRIVATE KEY-----\nclient\n-----END RSA PRIVATE KEY-----");
+        sftp.setClientPrivateKeyPassword("pw");
+        SftpReaderFeedEditor.updateFeed(connection, FeedValidator.validateEdit(sftp, "EMIS99"), asLocal.get("version").asText());
+        assertEquals("sftp.example.test", scalar("SELECT hostname FROM configuration_sftp WHERE configuration_id = 'EMIS99'"));
+
+        // a new feed can be a local folder too
+        JsonAddFeedRequest add = FeedValidatorTest.validFeed();
+        add.setConfigurationId("LOCAL01");
+        add.setFriendlyName("Local folder feed");
+        add.setCreateInstance(false);
+        add.setHostname(null);
+        add.setRemotePath("/opt/sftpreader/sftp");
+        SftpReaderFeedWriter.addFeed(connection, FeedValidator.validate(add));
+        assertEquals("|0|/opt/sftpreader/sftp", scalar("SELECT CONCAT_WS('|', hostname, port, remote_path)"
+                + " FROM configuration_sftp WHERE configuration_id = 'LOCAL01'"));
+    }
+
     @Test
     void interfaceTypeAndRootPathAreLockedOnceBatchesExist() throws Exception {
         twoTypesOneFeed();

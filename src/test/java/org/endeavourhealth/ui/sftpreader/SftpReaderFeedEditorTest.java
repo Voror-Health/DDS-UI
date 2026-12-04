@@ -53,6 +53,9 @@ class SftpReaderFeedEditorTest {
 
         ObjectNode missing = SftpReaderFeedEditor.describe(feed(null, null, false, false));
         assertFalse(missing.get("clientPrivateKeyPasswordSet").asBoolean());
+        // a local-folder feed stores '' (FeedValidator): not a password, so switching it to SFTP asks for one
+        ObjectNode blank = SftpReaderFeedEditor.describe(feed("", null, false, false));
+        assertFalse(blank.get("clientPrivateKeyPasswordSet").asBoolean());
     }
 
     @Test

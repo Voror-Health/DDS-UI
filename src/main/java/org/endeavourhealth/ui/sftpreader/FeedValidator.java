@@ -89,20 +89,35 @@ public final class FeedValidator {
         }
 
         // SFTP
-        r.setHostname(required("SFTP hostname", r.getHostname(), MAX_SHORT));
-        if (r.getPort() == null || r.getPort() < 1 || r.getPort() > 65535) {
-            throw FeedConfigException.badRequest("SFTP port must be between 1 and 65535");
-        }
         r.setRemotePath(required("SFTP remote path", r.getRemotePath(), MAX_LONG));
-        r.setUsername(required("SFTP username", r.getUsername(), MAX_SHORT));
-        // optional: vhp-sftpreader never reads it (it authenticates with the private key). The column is NOT NULL, so
-        // a blank key is stored as ''.
-        String clientPublicKey = optional("Client public key", r.getClientPublicKey(), MAX_KEY);
-        r.setClientPublicKey(clientPublicKey == null ? "" : clientPublicKey);
-        r.setClientPrivateKey(edit ? optional("Client private key", r.getClientPrivateKey(), MAX_KEY)
-                : required("Client private key", r.getClientPrivateKey(), MAX_KEY));
-        r.setClientPrivateKeyPassword(secret("Client private key password", r.getClientPrivateKeyPassword(), MAX_LONG, edit));
-        r.setHostPublicKey(required("Host public key", r.getHostPublicKey(), MAX_KEY));
+        String hostname = optional("SFTP hostname", r.getHostname(), MAX_SHORT);
+        if (hostname == null) {
+            // VHP 2026-12-03: no hostname = a local folder. vhp-sftpreader's ConnectionActivator then lists remote_path
+            // on its own server (FileConnection) and never reads the other SFTP fields, so they are stored blank, as
+            // vhp-demo's seed does (the columns are NOT NULL). The client key and password are cleared even in an edit,
+            // so a feed switched from SFTP to a local folder doesn't keep an unused secret.
+            r.setHostname("");
+            r.setPort(0);
+            r.setUsername("");
+            r.setClientPublicKey("");
+            r.setClientPrivateKey("");
+            r.setClientPrivateKeyPassword("");
+            r.setHostPublicKey("");
+        } else {
+            r.setHostname(hostname);
+            if (r.getPort() == null || r.getPort() < 1 || r.getPort() > 65535) {
+                throw FeedConfigException.badRequest("SFTP port must be between 1 and 65535");
+            }
+            r.setUsername(required("SFTP username", r.getUsername(), MAX_SHORT));
+            // optional: vhp-sftpreader never reads it (it authenticates with the private key). The column is NOT NULL,
+            // so a blank key is stored as ''.
+            String clientPublicKey = optional("Client public key", r.getClientPublicKey(), MAX_KEY);
+            r.setClientPublicKey(clientPublicKey == null ? "" : clientPublicKey);
+            r.setClientPrivateKey(edit ? optional("Client private key", r.getClientPrivateKey(), MAX_KEY)
+                    : required("Client private key", r.getClientPrivateKey(), MAX_KEY));
+            r.setClientPrivateKeyPassword(secret("Client private key password", r.getClientPrivateKeyPassword(), MAX_LONG, edit));
+            r.setHostPublicKey(required("Host public key", r.getHostPublicKey(), MAX_KEY));
+        }
 
         // PGP
         r.setFileExtensionFilter(required("File extension filter", r.getFileExtensionFilter(), MAX_SHORT));

@@ -67,22 +67,31 @@
 
         <h3>SFTP</h3>
         <div class="grid-3">
-          <div class="field"><label for="af-host">Hostname *</label><InputText id="af-host" v-model="form.hostname" maxlength="100" /></div>
-          <div class="field"><label for="af-port">Port *</label><InputNumber inputId="af-port" v-model="form.port" :min="1" :max="65535" :useGrouping="false" /></div>
-          <div class="field"><label for="af-user">Username *</label><InputText id="af-user" v-model="form.username" maxlength="100" autocomplete="off" /></div>
+          <div class="field">
+            <label for="af-host">Hostname</label><InputText id="af-host" v-model="form.hostname" maxlength="100" />
+            <small class="muted">Leave blank to read the remote path as a folder on the SFTP Reader's own server (no SFTP).</small>
+          </div>
+          <div class="field"><label for="af-port">Port {{ sftpMark }}</label><InputNumber inputId="af-port" v-model="form.port" :min="1" :max="65535" :useGrouping="false" :disabled="local" /></div>
+          <div class="field"><label for="af-user">Username {{ sftpMark }}</label><InputText id="af-user" v-model="form.username" maxlength="100" autocomplete="off" :disabled="local" /></div>
         </div>
-        <div class="field"><label for="af-remote">Remote path *</label><InputText id="af-remote" v-model="form.remotePath" maxlength="1000" /></div>
+        <div class="field">
+          <label for="af-remote">{{ local ? 'Local folder' : 'Remote path' }} *</label><InputText id="af-remote" v-model="form.remotePath" maxlength="1000" />
+          <small v-if="local" class="muted">A folder on the SFTP Reader's server, e.g. /opt/sftpreader/sftp. Its sub-folders are read too.</small>
+        </div>
+        <Message v-if="local && isEdit && feed?.hostname" severity="warn" size="small">
+          Saving without a hostname clears this feed's SFTP username, port, keys and password.
+        </Message>
         <div class="grid-2">
-          <div class="field"><label for="af-cpub">Client public key</label><Textarea id="af-cpub" v-model="form.clientPublicKey" rows="3" class="mono" spellcheck="false" /></div>
+          <div class="field"><label for="af-cpub">Client public key</label><Textarea id="af-cpub" v-model="form.clientPublicKey" rows="3" class="mono" spellcheck="false" :disabled="local" /></div>
           <div class="field">
-            <label for="af-cpriv">Client private key {{ secretMark('clientPrivateKeySet') }}</label>
-            <Textarea id="af-cpriv" v-model="form.clientPrivateKey" rows="3" class="mono" spellcheck="false" :placeholder="secretHint('clientPrivateKeySet')" />
+            <label for="af-cpriv">Client private key {{ local ? '' : secretMark('clientPrivateKeySet') }}</label>
+            <Textarea id="af-cpriv" v-model="form.clientPrivateKey" rows="3" class="mono" spellcheck="false" :placeholder="local ? '' : secretHint('clientPrivateKeySet')" :disabled="local" />
           </div>
           <div class="field">
-            <label for="af-cpw">Client private key password {{ secretMark('clientPrivateKeyPasswordSet') }}</label>
-            <InputText id="af-cpw" type="password" v-model="form.clientPrivateKeyPassword" maxlength="1000" autocomplete="new-password" :placeholder="secretHint('clientPrivateKeyPasswordSet')" />
+            <label for="af-cpw">Client private key password {{ local ? '' : secretMark('clientPrivateKeyPasswordSet') }}</label>
+            <InputText id="af-cpw" type="password" v-model="form.clientPrivateKeyPassword" maxlength="1000" autocomplete="new-password" :placeholder="local ? '' : secretHint('clientPrivateKeyPasswordSet')" :disabled="local" />
           </div>
-          <div class="field"><label for="af-hpub">Host public key *</label><Textarea id="af-hpub" v-model="form.hostPublicKey" rows="3" class="mono" spellcheck="false" /></div>
+          <div class="field"><label for="af-hpub">Host public key {{ sftpMark }}</label><Textarea id="af-hpub" v-model="form.hostPublicKey" rows="3" class="mono" spellcheck="false" :disabled="local" /></div>
         </div>
 
         <h3>PGP</h3>
@@ -175,6 +184,10 @@ const formError = ref('')
 const feed = ref(null) // the stored feed in an edit (no secrets; flags, version, hasBatches, retired)
 
 const isEdit = computed(() => !!props.editConfigurationId)
+// VHP 2026-12-03: no hostname = the reader lists the remote path as a local folder; the other SFTP fields are unused
+// (FeedValidator stores them blank)
+const local = computed(() => !String(form.hostname ?? '').trim())
+const sftpMark = computed(() => (local.value ? '' : '*'))
 const lockedByBatches = computed(() => isEdit.value && !!feed.value?.hasBatches)
 const moving = computed(() => isEdit.value && feed.value && !feed.value.retired && feed.value.instanceName &&
   form.instanceName && form.instanceName !== feed.value.instanceName)
@@ -192,7 +205,7 @@ watch(() => props.visible, async (v) => {
       for (const k of Object.keys(form)) {
         if (k in f && !SECRETS.includes(k)) form[k] = f[k] ?? ''
       }
-      form.port = f.port ?? 22
+      form.port = f.port || 22
       form.createInstance = false
     } catch (e) {
       notify.error('Failed to load feed ' + props.editConfigurationId, e)
@@ -226,11 +239,13 @@ const SAFE_ID = /^[A-Za-z0-9_.-]+$/
 const required = [
   ['instanceName', 'Instance'], ['configurationId', 'Configuration id'], ['friendlyName', 'Friendly name'],
   ['localRootPath', 'Local root path'], ['softwareContentType', 'Software content type'], ['softwareVersion', 'Software version'],
-  ['hostname', 'SFTP hostname'], ['remotePath', 'SFTP remote path'], ['username', 'SFTP username'],
-  ['hostPublicKey', 'Host public key'],
+  ['remotePath', 'SFTP remote path'],
   ['fileExtensionFilter', 'File extension filter'], ['senderPublicKey', 'Sender public key'],
   ['recipientPublicKey', 'Recipient public key'],
 ]
+// only when there is a hostname
+const requiredForSftp = [['username', 'SFTP username'], ['hostPublicKey', 'Host public key']]
+const SFTP_ONLY = ['clientPrivateKey', 'clientPrivateKeyPassword']
 const secretLabels = [
   ['clientPrivateKey', 'clientPrivateKeySet', 'Client private key'],
   ['clientPrivateKeyPassword', 'clientPrivateKeyPasswordSet', 'Client private key password'],
@@ -238,10 +253,11 @@ const secretLabels = [
   ['recipientPrivateKeyPassword', 'recipientPrivateKeyPasswordSet', 'Recipient private key password'],
 ]
 function validate() {
-  for (const [k, label] of required) {
+  for (const [k, label] of [...required, ...(local.value ? [] : requiredForSftp)]) {
     if (!String(form[k] ?? '').trim()) return `${label} is required`
   }
   for (const [k, flag, label] of secretLabels) {
+    if (local.value && SFTP_ONLY.includes(k)) continue
     if (!form[k] && !secretOptional(flag)) return `${label} is required`
   }
   if (!SAFE_ID.test(form.instanceName.trim())) return "Instance may only contain letters, digits, '.', '_' and '-'"
@@ -250,7 +266,7 @@ function validate() {
   if (form.configurationId.trim().length > MAX_CONFIGURATION_ID) return `Configuration id must be at most ${MAX_CONFIGURATION_ID} characters`
   if (!form.interfaceTypeId) return 'Interface type is required'
   if (!form.pollFrequencySeconds || form.pollFrequencySeconds < 1) return 'Poll frequency must be 1 or more seconds'
-  if (!form.port || form.port < 1 || form.port > 65535) return 'SFTP port must be between 1 and 65535'
+  if (!local.value && (!form.port || form.port < 1 || form.port > 65535)) return 'SFTP port must be between 1 and 65535'
   return ''
 }
 
@@ -260,8 +276,13 @@ async function submit() {
   saving.value = true
   try {
     const body = { ...form, sharingAgreementGuid: form.sharingAgreementGuid.trim() || undefined }
+    if (local.value) {
+      // the backend stores these blank anyway; sent blank so nothing typed before clearing the hostname goes out
+      Object.assign(body, { hostname: '', port: 0, username: '', clientPublicKey: '', clientPrivateKey: '',
+        clientPrivateKeyPassword: '', hostPublicKey: '' })
+    }
     if (isEdit.value) {
-      for (const k of SECRETS) if (!body[k]) delete body[k]
+      for (const k of SECRETS) if (!body[k] && !(local.value && SFTP_ONLY.includes(k))) delete body[k]
       const r = await sftpReaderApi.updateFeed(props.editConfigurationId, { ...body, version: feed.value.version })
       if (!r.changedFields.length) {
         notify.info('No changes', 'Nothing was changed')

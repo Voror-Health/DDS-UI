@@ -146,11 +146,11 @@ class MessageFormatsTest {
 
     @Test
     void defaultsMatchTheCode() {
-        // vhp-sftpreader ImplementationActivator and eds-messaging-core MessageTransformInbound, 2026-11-25
-        assertEquals(List.of("EMISCSV", "TPPCSV", "VISIONCSV", "BARTSCSV", "HOMERTONCSV", "ADASTRACSV", "BHRUTCSV", "IMPERIALCSV", "NEMSXML"),
+        // vhp-sftpreader ImplementationActivator and eds-messaging-core MessageTransformInbound, 2026-11-25 (+ MEDICUSCSV 2026-12-07)
+        assertEquals(List.of("EMISCSV", "TPPCSV", "VISIONCSV", "BARTSCSV", "HOMERTONCSV", "ADASTRACSV", "BHRUTCSV", "IMPERIALCSV", "NEMSXML", "MEDICUSCSV"),
                 MessageFormats.DEFAULTS.stream().filter(JsonMessageFormat::isSftpReader).map(JsonMessageFormat::getFormat).toList());
         assertTrue(MessageFormats.DEFAULTS.stream().allMatch(JsonMessageFormat::isTransform));
-        assertEquals(15, MessageFormats.DEFAULTS.size());
+        assertEquals(16, MessageFormats.DEFAULTS.size());
     }
 
     @Test

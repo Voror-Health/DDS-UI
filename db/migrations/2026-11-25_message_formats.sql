@@ -37,6 +37,7 @@ SELECT 'global', 'message_formats', '[
   {"format": "BHRUTCSV", "description": "BHRUT CSV extract", "sftpReader": true, "transform": true},
   {"format": "IMPERIALCSV", "description": "Imperial / NWL extracts CSV", "sftpReader": true, "transform": true},
   {"format": "NEMSXML", "description": "NEMS XML event messages", "sftpReader": true, "transform": true},
+  {"format": "MEDICUSCSV", "description": "Medicus IM1 bulk data extract (first version, 2026-12-07)", "sftpReader": true, "transform": true},
   {"format": "EMISOPEN", "description": "EMIS Open XML (not via SFTP Reader)", "sftpReader": false, "transform": true},
   {"format": "OPENHR", "description": "EMIS Open HR XML (not via SFTP Reader)", "sftpReader": false, "transform": true},
   {"format": "TPPXML", "description": "TPP XML (not via SFTP Reader)", "sftpReader": false, "transform": true},

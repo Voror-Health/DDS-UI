@@ -3,7 +3,7 @@
 // Keep in sync with router/index.js.
 export const KNOWN_ROUTES = [
   'services', 'serviceEdit', 'exchangeAudit', 'transformErrors', 'subscribers', 'remoteFiling',
-  'queueReaders', 'queueServerAdmin', 'subscriberApi', 'hl7Receiver', 'hl7v2Api', 'sftpReader',
+  'queueReaders', 'queueServerAdmin', 'subscriberApi', 'hl7v2Api', 'sftpReader',
   'scheduledTasks', 'stats', 'audit', 'monitoring', 'routingConfig', 'systems', 'systemEdit',
   'configManager', 'callback',
 ]

@@ -216,7 +216,7 @@ class FeedValidatorTest {
         // transform-only formats are not SFTP Reader formats
         assertRefused(r -> r.setSoftwareContentType("HL7V2"), "must be one of");
         for (String ok : new String[]{"EMISCSV", "VISIONCSV", "BARTSCSV", "HOMERTONCSV", "TPPCSV", "ADASTRACSV", "BHRUTCSV",
-                "IMPERIALCSV", "NEMSXML"}) {
+                "IMPERIALCSV", "NEMSXML", "MEDICUSCSV"}) {
             JsonAddFeedRequest r = validFeed();
             r.setSoftwareContentType(ok.toLowerCase());
             assertEquals(ok, FeedValidator.validate(r).getSoftwareContentType());

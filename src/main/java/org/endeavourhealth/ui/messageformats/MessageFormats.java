@@ -43,7 +43,7 @@ public final class MessageFormats {
     static final int MAX_DESCRIPTION = 200;
 
     /**
-     * What the code supports as of 2026-11-25: {@code sftpReader} = vhp-sftpreader's {@code ImplementationActivator},
+     * What the code supports as of 2026-11-25 (MEDICUSCSV added 2026-12-07, see 2026-12-07_message_format_medicus.sql): {@code sftpReader} = vhp-sftpreader's {@code ImplementationActivator},
      * {@code transform} = eds-messaging-core's {@code MessageTransformInbound}. The internal formats (BULK_DELETE_DATA,
      * BULK_TRANSFORM_TO_SUBSCRIBER) and the MessageFormat constants with no inbound transform are left out.
      * Keep in step with {@code db/migrations/2026-11-25_message_formats.sql} (MessageFormatsTest checks).
@@ -58,6 +58,7 @@ public final class MessageFormats {
             new JsonMessageFormat("BHRUTCSV", "BHRUT CSV extract", true, true),
             new JsonMessageFormat("IMPERIALCSV", "Imperial / NWL extracts CSV", true, true),
             new JsonMessageFormat("NEMSXML", "NEMS XML event messages", true, true),
+            new JsonMessageFormat("MEDICUSCSV", "Medicus IM1 bulk data extract (first version, 2026-12-07)", true, true),
             new JsonMessageFormat("EMISOPEN", "EMIS Open XML (not via SFTP Reader)", false, true),
             new JsonMessageFormat("OPENHR", "EMIS Open HR XML (not via SFTP Reader)", false, true),
             new JsonMessageFormat("TPPXML", "TPP XML (not via SFTP Reader)", false, true),

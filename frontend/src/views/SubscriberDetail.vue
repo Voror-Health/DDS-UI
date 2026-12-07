@@ -19,11 +19,11 @@
         </div>
         <div class="field" style="width: 12rem">
           <label>System</label>
-          <Select v-model="f.systemNameFilter" :options="systemNames" showClear placeholder=" " />
+          <Select v-model="f.systemNameFilter" :options="systemNames" showClear />
         </div>
         <div class="field" style="width: 13rem">
           <label>State</label>
-          <Select v-model="f.statusFilter" :options="statusOptions" optionLabel="label" optionValue="value" showClear placeholder=" " />
+          <Select v-model="f.statusFilter" :options="statusOptions" optionLabel="label" optionValue="value" showClear />
         </div>
         <div class="field" style="width: 12rem">
           <label>Sorting</label>

@@ -196,8 +196,8 @@
         </dependency>
         <!--
             Not to connect to anything (every database is MySQL): core's ConnectionManager.isPostgreSQL() does
-            `instanceof org.postgresql.jdbc.PgConnection`, so without this class the SFTP Reader and HL7 Receiver
-            endpoints fail with NoClassDefFoundError. Current driver, not the BOM's 9.4 (2016).
+            `instanceof org.postgresql.jdbc.PgConnection`, so without this class core DAL code that
+            makes that check fails with NoClassDefFoundError. Current driver, not the BOM's 9.4 (2016).
         -->
         <dependency>
             <groupId>org.postgresql</groupId>

@@ -25,26 +25,26 @@
           </span>
         </label>
         <Select v-if="!f.serviceCcgCodeFilterIsRegex" v-model="f.serviceCcgCodeFilterStr" :options="ccgOptions"
-                optionLabel="label" optionValue="value" showClear filter placeholder=" " />
+                optionLabel="label" optionValue="value" showClear filter />
         <InputText v-else v-model="f.serviceCcgCodeFilterRegex" placeholder="Regex" />
       </div>
 
       <div class="field" style="width: 12rem">
         <label>Publisher DB</label>
         <Select v-model="f.servicePublisherConfigFilter" :options="publisherConfigOptions" optionLabel="label"
-                optionValue="value" showClear placeholder=" " />
+                optionValue="value" showClear />
       </div>
 
       <div class="field" style="width: 9rem">
         <label>Latest Cutoff</label>
         <Select v-model="f.serviceLastDataFilter" :options="lastDataOptions" optionLabel="label" optionValue="value"
-                showClear placeholder=" " />
+                showClear />
       </div>
 
       <div class="field" style="width: 10rem">
         <label>Publisher Mode</label>
         <Select v-model="f.servicePublisherModeFilter" :options="PUBLISHER_MODES" optionLabel="label"
-                optionValue="value" showClear placeholder=" " />
+                optionValue="value" showClear />
       </div>
 
       <div class="field" style="width: 9rem">
@@ -53,7 +53,7 @@
         <Select v-if="errorsView" :modelValue="'Error'" :options="[{ value: 'Error', label: 'Error' }]"
                 optionLabel="label" optionValue="value" disabled />
         <Select v-else v-model="f.serviceStatusFilter" :options="statusOptions" optionLabel="label" optionValue="value"
-                showClear placeholder=" " />
+                showClear />
       </div>
 
       <div class="field" style="width: 12rem">

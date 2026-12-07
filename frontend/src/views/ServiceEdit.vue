@@ -44,7 +44,7 @@
           <div class="field">
             <label>Organisation type</label>
             <Select v-model="service.organisationTypeCode" :options="organisationTypeOptions" optionLabel="label"
-                    optionValue="value" showClear filter placeholder=" " />
+                    optionValue="value" showClear filter />
           </div>
 
           <div class="field">
@@ -75,8 +75,7 @@
             <label>Publisher DB Name
               <Button label="New Config" size="small" severity="success" text @click="addNewConfigName" />
             </label>
-            <Select v-model="service.publisherConfigName" :options="publisherConfigList" showClear filter
-                    placeholder=" " />
+            <Select v-model="service.publisherConfigName" :options="publisherConfigList" showClear filter />
           </div>
         </div>
       </div>

@@ -486,7 +486,8 @@ refreshScreen()
 }
 
 .app {
-  background: #e5e7e9;
+  background: var(--vr-surface-2);
+  border: 1px solid var(--vr-border);
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
 }

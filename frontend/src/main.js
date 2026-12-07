@@ -31,32 +31,20 @@ import Panel from 'primevue/panel'
 
 import '@fortawesome/fontawesome-free/css/all.min.css'
 import './style.css'
+import { vororPreset } from './theme/voror-preset'
+import { initThemeMode } from './theme/voror-theme-mode'
 
 import App from './App.vue'
 import router from './router'
 import Casdoor from './services/casdoor'
 
-// Aura with the DDS navy/blue as the primary colour (the old UI used #04466B / bootstrap blue)
-const DdsPreset = definePreset(Aura, {
-  semantic: {
-    primary: {
-      50: '{sky.50}',
-      100: '{sky.100}',
-      200: '{sky.200}',
-      300: '{sky.300}',
-      400: '{sky.400}',
-      500: '{sky.600}',
-      600: '{sky.700}',
-      700: '{sky.800}',
-      800: '{sky.900}',
-      900: '{sky.950}',
-      950: '{sky.950}',
-    },
-  },
-})
+// Voror theme (canonical copy: D:\VHP\voror\themes\ui): Aura with the Voror navy palette, light and
+// dark. Dark mode is the shared `vr-dark` class on <html>, set before mounting so the first paint is right.
+const DdsPreset = definePreset(Aura, vororPreset)
+initThemeMode()
 
 const app = createApp(App)
-app.use(PrimeVue, { theme: { preset: DdsPreset, options: { darkModeSelector: '.dds-dark' } } })
+app.use(PrimeVue, { theme: { preset: DdsPreset, options: { darkModeSelector: '.vr-dark' } } })
 app.use(ToastService)
 app.use(ConfirmationService)
 app.directive('tooltip', Tooltip)

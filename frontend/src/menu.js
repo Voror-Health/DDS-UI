@@ -8,7 +8,6 @@ export default [
   { caption: 'Queue Readers', icon: 'fa-solid fa-gauge-high', route: '/queueReaders' },
   { caption: 'Queue Server Admin', icon: 'fa-solid fa-server', route: '/queueServerAdmin' },
   { caption: 'Subscriber API', icon: 'fa-solid fa-flask', route: '/subscriberApi' },
-  { caption: 'HL7 Receiver', icon: 'fa-solid fa-fire', route: '/hl7Receiver' },
   { caption: 'HL7v2 API', icon: 'fa-solid fa-fire-flame-curved', route: '/hl7v2Api' },
   { caption: 'SFTP Reader', icon: 'fa-solid fa-table', route: '/sftpReader' },
   { caption: 'Scheduled Tasks', icon: 'fa-solid fa-clock', route: '/scheduledTasks' },

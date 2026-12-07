@@ -52,7 +52,7 @@
         </thead>
         <tbody>
           <tr v-for="host in hostNames" :key="host">
-            <td :style="{ backgroundColor: hostColour(host) }">{{ host }}</td>
+            <td :style="hostStyle(host)">{{ host }}</td>
             <td>{{ cpuByHost[host] }}</td>
             <td>
               {{ physicalMemoryByHost[host] }}
@@ -156,6 +156,11 @@ function groupBy(list, keyFn) {
 }
 
 const hostNames = computed(() => orderBy([...new Set(statusList.value.map((s) => s.hostName))], (h) => (h || '').toLowerCase()))
+// pastel backgrounds: the text keeps a dark colour so it reads in the dark theme too
+const hostStyle = (host) => {
+  const c = hostColour(host)
+  return c ? { backgroundColor: c, color: c === '#101010' ? '#ffffff' : '#10202c' } : {}
+}
 const hostColour = (host) => {
   const i = hostNames.value.indexOf(host)
   return i < 0 ? undefined : i >= PRESET_COLOURS.length ? '#101010' : PRESET_COLOURS[i]
@@ -237,7 +242,7 @@ const QueueReaderStatusLine = defineComponent({
         if (opt.showJarDate) extras.push(h('span', { class: 'muted' }, ' ' + formatYYYYMMDDHHMMSS(s.dtJar)))
         if (opt.showStartDate) extras.push(h('span', { class: 'muted' }, ' ' + formatYYYYMMDDHHMMSS(s.dtStarted)))
       }
-      return h('span', { class: 'qr-status', style: props.showHost ? { backgroundColor: hostColour(s.hostName) } : {} }, [parts.join(''), ...extras])
+      return h('span', { class: 'qr-status', style: props.showHost ? hostStyle(s.hostName) : {} }, [parts.join(''), ...extras])
     }
   },
 })

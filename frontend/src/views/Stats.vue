@@ -147,7 +147,7 @@ async function downloadPatientCounts() {
 .bar-track {
   position: relative;
   height: 14px;
-  background: #f0f2f5;
+  background: var(--vr-surface-hover);
 }
 
 .bar {

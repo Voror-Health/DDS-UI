@@ -1,0 +1,606 @@
+/*
+  Voror UI theme: shared look for vhp-datasteward, vhp-dds-ui and vhp-recordviewer.
+
+  Canonical copy: D:\VHP\voror\themes\ui (D:\VHP\voror\themes\sync.sh copies it into each app; don't edit the app copies).
+  Based on www.voror.co.uk: navy #04466b on white, Lato with light-weight headings, Font Awesome icons
+  on a pale blue tile (the site's duotone look), the tree-of-nodes network motif.
+
+  Light theme: blue and white. Dark theme: blue and black (a navy-tinted near-black, with a brighter
+  sky blue taken from the same hue as the brand navy so text and controls keep their contrast).
+  The dark theme is on when <html> has the class "vr-dark" (see voror-theme-mode.ts).
+
+  Everything here is a CSS custom property (--vr-*) or a vr-* class, so the apps can use the tokens in
+  their own styles and PrimeVue is themed separately (voror-preset.ts for PrimeVue 4, the generated
+  themes in vhp-recordviewer for PrimeVue 3) with the same palette.
+*/
+
+/* ---------- Lato (SIL Open Font License, fonts/OFL.txt) ---------- */
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('./fonts/lato-latin-300-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/lato-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lato';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/lato-latin-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/lato-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lato';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/lato-latin-700-italic.woff2') format('woff2');
+}
+
+/* ---------- tokens: light (blue and white) ---------- */
+:root {
+  color-scheme: light;
+
+  --vr-font: 'Lato', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;
+  --vr-font-mono: 'Cascadia Mono', Consolas, 'SFMono-Regular', Menlo, 'Courier New', monospace;
+
+  /* brand */
+  --vr-navy: #04466b;          /* Voror navy, the website's one colour */
+  --vr-navy-deep: #02304a;
+  --vr-sky: #4fb3e8;           /* bright accent, used on navy */
+  --vr-sky-text: #7fcbf2;      /* the same, for small text on navy (5.6:1) */
+
+  /* page */
+  --vr-bg: #eef3f7;
+  --vr-surface: #ffffff;
+  --vr-surface-2: #f6f9fb;     /* table headers, quiet panels */
+  --vr-surface-hover: #edf3f8;
+  --vr-border: #d8e2ea;
+  --vr-border-strong: #bccbd7;
+
+  /* text */
+  --vr-text: #1b3142;
+  --vr-text-muted: #5a7083;
+  --vr-heading: #04466b;
+  --vr-link: #0b6aa2;
+
+  /* interactive */
+  --vr-primary: #04466b;
+  --vr-primary-hover: #03395a;
+  --vr-primary-contrast: #ffffff;
+  --vr-focus: #1f8fd0;
+  --vr-row-selected: #e3f0fa;
+
+  /* duotone icon tile */
+  --vr-tile-bg: #e3f0f8;
+  --vr-tile-fg: #04466b;
+
+  /* status (clinical: always pair colour with an icon or word) */
+  --vr-success: #18723a;
+  --vr-success-bg: #e6f4ea;
+  --vr-warning: #94570a;
+  --vr-warning-bg: #fdf3e1;
+  --vr-danger: #b42318;
+  --vr-danger-bg: #fdecea;
+  --vr-info: #0b6aa2;
+  --vr-info-bg: #e5f1f9;
+
+  /* shape */
+  --vr-radius: 10px;
+  --vr-radius-sm: 6px;
+  --vr-shadow-sm: 0 1px 2px rgba(4, 40, 62, 0.06), 0 1px 3px rgba(4, 40, 62, 0.06);
+  --vr-shadow-md: 0 6px 20px rgba(4, 40, 62, 0.12);
+
+  /* chrome */
+  --vr-sidebar-w: 260px;
+  --vr-sidebar-w-collapsed: 64px;
+  --vr-topbar-h: 56px;
+  --vr-sidebar-bg:
+    radial-gradient(120% 50% at 100% 0%, rgba(79, 179, 232, 0.16), transparent 60%),
+    linear-gradient(180deg, #04466b 0%, #033a59 55%, #022d46 100%);
+  --vr-sidebar-brand-bg: rgba(0, 0, 0, 0.14);
+  --vr-sidebar-text: rgba(255, 255, 255, 0.78);
+  --vr-sidebar-text-strong: #ffffff;
+  --vr-sidebar-hover: rgba(255, 255, 255, 0.08);
+  --vr-sidebar-active: rgba(255, 255, 255, 0.14);
+  --vr-sidebar-indicator: #4fb3e8;
+  --vr-sidebar-border: rgba(255, 255, 255, 0.08);
+  --vr-topbar-bg: rgba(255, 255, 255, 0.9);
+
+  /* the tree-of-nodes network motif from the logo and the website's banners */
+  --vr-network: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='1'%3E%3Cpath d='M30 50L120 90L210 30L315 105L270 210L165 180L120 90M165 180L90 255L30 195L30 50M165 180L225 300L315 330M270 210L345 255M90 255L135 345M210 30L165 180M315 105L345 20M225 300L270 210'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='.14'%3E%3Ccircle cx='30' cy='50' r='4'/%3E%3Ccircle cx='120' cy='90' r='6'/%3E%3Ccircle cx='210' cy='30' r='3.5'/%3E%3Ccircle cx='315' cy='105' r='5'/%3E%3Ccircle cx='270' cy='210' r='7'/%3E%3Ccircle cx='165' cy='180' r='9'/%3E%3Ccircle cx='90' cy='255' r='4.5'/%3E%3Ccircle cx='30' cy='195' r='3.5'/%3E%3Ccircle cx='225' cy='300' r='5'/%3E%3Ccircle cx='315' cy='330' r='3.5'/%3E%3Ccircle cx='345' cy='255' r='3'/%3E%3Ccircle cx='135' cy='345' r='4'/%3E%3Ccircle cx='345' cy='20' r='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ---------- tokens: dark (blue and black) ---------- */
+html.vr-dark {
+  color-scheme: dark;
+
+  --vr-bg: #081018;
+  --vr-surface: #0e1923;
+  --vr-surface-2: #122030;
+  --vr-surface-hover: #16273a;
+  --vr-border: #1e3142;
+  --vr-border-strong: #2d4357;
+
+  --vr-text: #dce6ee;
+  --vr-text-muted: #8ea3b5;
+  --vr-heading: #e6f0f7;
+  --vr-link: #6cc0ee;
+
+  --vr-primary: #5ab4e5;
+  --vr-primary-hover: #8dcbee;
+  --vr-primary-contrast: #04121c;
+  --vr-focus: #6cc0ee;
+  --vr-row-selected: rgba(90, 180, 229, 0.14);
+
+  --vr-tile-bg: rgba(90, 180, 229, 0.12);
+  --vr-tile-fg: #7fc6ee;
+
+  --vr-success: #5cc98a;
+  --vr-success-bg: rgba(92, 201, 138, 0.12);
+  --vr-warning: #f2b553;
+  --vr-warning-bg: rgba(242, 181, 83, 0.12);
+  --vr-danger: #f2786b;
+  --vr-danger-bg: rgba(242, 120, 107, 0.13);
+  --vr-info: #6cc0ee;
+  --vr-info-bg: rgba(108, 192, 238, 0.12);
+
+  --vr-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --vr-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  --vr-sidebar-bg:
+    radial-gradient(140% 55% at 0% 0%, rgba(4, 70, 107, 0.55), transparent 65%),
+    linear-gradient(180deg, #06121c 0%, #050c13 100%);
+  --vr-sidebar-brand-bg: rgba(255, 255, 255, 0.03);
+  --vr-sidebar-hover: rgba(90, 180, 229, 0.08);
+  --vr-sidebar-active: rgba(90, 180, 229, 0.16);
+  --vr-sidebar-indicator: #5ab4e5;
+  --vr-sidebar-border: rgba(90, 180, 229, 0.12);
+  --vr-topbar-bg: rgba(8, 16, 24, 0.85);
+}
+
+/* ---------- base ----------
+   Element rules sit in the vr-base cascade layer so PrimeVue's component styles always win over them. PrimeVue 3
+   puts its theme in the "primevue" layer, so an app using it declares `@layer vr-base, primevue;` before loading
+   the theme (vhp-recordviewer's index.html); otherwise vr-base would come second and outrank it. */
+@layer vr-base {
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--vr-bg);
+  color: var(--vr-text);
+  font-family: var(--vr-font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--vr-heading);
+  font-family: var(--vr-font);
+}
+
+/* the website's signature: big headings in Lato Light */
+h1,
+h2 {
+  font-weight: 300;
+  letter-spacing: 0.005em;
+}
+
+a {
+  color: var(--vr-link);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--vr-focus) 28%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--vr-focus);
+  outline-offset: 2px;
+}
+
+/* numbers line up in tables and figures */
+table,
+.vr-num {
+  font-variant-numeric: tabular-nums;
+}
+} /* @layer vr-base */
+
+/* thin scrollbars in the sidebar only: scrollbar-color is inherited, and in Chrome it switches off the
+   ::-webkit-scrollbar rules PrimeVue uses to hide the scrollbars of tab headers and similar */
+.vr-sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+/* ---------- sidebar ---------- */
+.vr-sidebar {
+  background: var(--vr-sidebar-bg);
+  color: var(--vr-sidebar-text);
+  border-right: 1px solid var(--vr-sidebar-border);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+}
+/* network motif, drawn behind the menu at the foot of the sidebar */
+.vr-sidebar::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 360px;
+  background: var(--vr-network) no-repeat right -90px bottom -70px / 360px 360px;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.vr-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--vr-topbar-h);
+  padding: 0 0.75rem 0 0.9rem;
+  background: var(--vr-sidebar-brand-bg);
+  border-bottom: 1px solid var(--vr-sidebar-border);
+  color: var(--vr-sidebar-text-strong);
+  white-space: nowrap;
+}
+.vr-sidebar-brand img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.vr-sidebar-brand .vr-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  min-width: 0;
+  overflow: hidden;
+}
+.vr-sidebar-brand .vr-brand-name {
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+.vr-sidebar-brand .vr-brand-org {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--vr-sky-text);
+}
+
+.vr-nav {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0;
+  flex: 1;
+}
+.vr-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 40px;
+  margin: 1px 0.5rem;
+  padding: 0 0.75rem 0 0.85rem;
+  border-radius: var(--vr-radius-sm);
+  color: var(--vr-sidebar-text);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.vr-nav-item i {
+  width: 22px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 1.05rem;
+  opacity: 0.9;
+}
+.vr-nav-item:hover {
+  background: var(--vr-sidebar-hover);
+  color: var(--vr-sidebar-text-strong);
+  text-decoration: none;
+}
+.vr-nav-item.active,
+.vr-nav-item.router-link-exact-active {
+  background: var(--vr-sidebar-active);
+  color: var(--vr-sidebar-text-strong);
+}
+.vr-nav-item.active::before,
+.vr-nav-item.router-link-exact-active::before {
+  content: '';
+  position: absolute;
+  left: -0.5rem;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--vr-sidebar-indicator);
+}
+.vr-nav-item.active i {
+  color: var(--vr-sidebar-indicator);
+  opacity: 1;
+}
+.vr-nav-item.unavailable {
+  opacity: 0.5;
+}
+
+.vr-sidebar-footer {
+  padding: 0.75rem 1rem 1rem;
+  border-top: 1px solid var(--vr-sidebar-border);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.vr-sidebar-footer i {
+  margin-right: 0.35rem;
+}
+
+/* ---------- top bar ---------- */
+.vr-topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--vr-topbar-h);
+  padding: 0 1rem;
+  background: var(--vr-topbar-bg);
+  backdrop-filter: saturate(1.4) blur(10px);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--vr-border);
+  color: var(--vr-text);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.vr-topbar .vr-spacer {
+  flex: 1;
+}
+.vr-topbar-title {
+  font-size: 1.05rem;
+  font-weight: 300;
+  color: var(--vr-heading);
+  white-space: nowrap;
+}
+
+/* round icon button for the top bar (theme, help, logout) */
+.vr-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vr-text-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.vr-icon-btn i {
+  font-size: 1.05rem;
+}
+.vr-icon-btn:hover {
+  background: var(--vr-surface-hover);
+  color: var(--vr-heading);
+}
+
+/* user chip */
+.vr-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--vr-text);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.vr-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--vr-tile-bg);
+  color: var(--vr-tile-fg);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* small floating panel (profile / theme menu) */
+.vr-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 220px;
+  padding: 0.75rem;
+  background: var(--vr-surface);
+  border: 1px solid var(--vr-border);
+  border-radius: var(--vr-radius);
+  box-shadow: var(--vr-shadow-md);
+  color: var(--vr-text);
+  z-index: 1100;
+  text-align: left;
+}
+.vr-popover-label {
+  display: block;
+  margin: 0 0 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vr-text-muted);
+}
+.vr-popover .vr-popover-section + .vr-popover-section {
+  margin-top: 0.85rem;
+}
+
+/* light / dark / system switch */
+.vr-theme-switch {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--vr-surface-2);
+  border: 1px solid var(--vr-border);
+}
+.vr-theme-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 28px;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vr-text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.vr-theme-switch button[aria-pressed='true'] {
+  background: var(--vr-surface);
+  color: var(--vr-heading);
+  box-shadow: var(--vr-shadow-sm);
+}
+
+/* ---------- page header ---------- */
+.vr-page-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 0 1rem;
+}
+.vr-page-header .vr-titles {
+  min-width: 0;
+}
+.vr-page-header h1,
+.vr-page-header h4 {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 300;
+  line-height: 1.2;
+  color: var(--vr-heading);
+}
+.vr-page-header p {
+  margin: 0.2rem 0 0;
+  color: var(--vr-text-muted);
+  font-size: 0.92rem;
+}
+
+/* duotone icon tile: the website's two-tone Font Awesome look with the free icon set */
+.vr-icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--vr-tile-bg);
+  color: var(--vr-tile-fg);
+  font-size: 1.45rem;
+  position: relative;
+}
+.vr-icon-tile::after {
+  /* the lighter second tone */
+  content: '';
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--vr-sky);
+  opacity: 0.85;
+}
+.vr-icon-tile.sm {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 1rem;
+}
+.vr-icon-tile.sm::after {
+  right: 5px;
+  bottom: 5px;
+  width: 6px;
+  height: 6px;
+}
+
+/* ---------- cards ---------- */
+.vr-card {
+  background: var(--vr-surface);
+  border: 1px solid var(--vr-border);
+  border-radius: var(--vr-radius);
+  box-shadow: var(--vr-shadow-sm);
+  padding: 1rem 1.15rem;
+}
+
+/* navy banner with the network motif (home pages, empty states) */
+.vr-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--vr-radius);
+  padding: 1.5rem 1.75rem;
+  background: var(--vr-network) no-repeat right -40px center / 340px 340px, var(--vr-sidebar-bg);
+  color: #ffffff;
+}
+.vr-hero h1,
+.vr-hero h2 {
+  color: #ffffff;
+  margin: 0 0 0.35rem;
+}
+.vr-hero p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* ---------- status pills ---------- */
+.vr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.vr-pill.success { color: var(--vr-success); background: var(--vr-success-bg); }
+.vr-pill.warning { color: var(--vr-warning); background: var(--vr-warning-bg); }
+.vr-pill.danger  { color: var(--vr-danger);  background: var(--vr-danger-bg); }
+.vr-pill.info    { color: var(--vr-info);    background: var(--vr-info-bg); }
+
+/* ---------- small screens ---------- */
+@media (max-width: 768px) {
+  .vr-topbar {
+    padding: 0 0.5rem;
+  }
+  .vr-user .vr-user-name {
+    display: none;
+  }
+}

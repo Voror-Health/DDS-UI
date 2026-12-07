@@ -15,7 +15,6 @@ const routes = [
   { path: '/queueReaders', component: () => import('@/views/QueueReaders.vue'), meta: { title: 'Queue Readers' } },
   { path: '/queueServerAdmin', component: () => import('@/views/QueueServerAdmin.vue'), meta: { title: 'Queue Server Admin' } },
   { path: '/subscriberApi', component: () => import('@/views/FrailtyApi.vue'), meta: { title: 'Subscriber API' } },
-  { path: '/hl7Receiver', component: () => import('@/views/Hl7Receiver.vue'), meta: { title: 'HL7 Receiver' } },
   { path: '/hl7v2Api', component: () => import('@/views/Hl7v2Api.vue'), meta: { title: 'HL7v2 API' } },
   { path: '/sftpReader', component: () => import('@/views/SftpReader.vue'), meta: { title: 'SFTP Reader' } },
   { path: '/scheduledTasks', component: () => import('@/views/ScheduledTasks.vue'), meta: { title: 'Scheduled Tasks' } },

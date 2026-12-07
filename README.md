@@ -19,6 +19,15 @@ mvn -B package -Dskip.frontend=true  # reuse an already-built frontend/dist
 Front-end development: `cd frontend && npm ci && npm run dev` serves on :3200 and proxies `/vhp-dds-ui/api` and
 `/vhp-dds-ui/public` to a Tomcat on :8080.
 
+## Theme (Voror look, 2026-12-07)
+
+The front end uses the shared Voror theme (canonical copy `D:\VHP\voror\themes\ui`; its README has the design and the
+classes): navy and white in light mode, navy-black in dark mode, Lato, and a Light / Dark / System choice in the
+profile menu (stored as `vr-theme` in localStorage, shared with the other VHP apps on the same host). `src/theme/`
+is a copy: change `D:\VHP\voror\themes\ui` and run `D:\VHP\voror\themes\sync.sh`. Adds the dark theme the UI did not have. The page styles keep their `--dds-*` names, now mapped onto the theme tokens; the pastel queue-reader host colours and exchange-size colours keep dark text so they read in both themes.
+`theme-preview.html` (dev server only) shows the real menu and top bar with sample data and no login, for checking
+both themes. Not checked against the real back end, Casdoor or Tomcat.
+
 ## Pages
 
 | Menu | Route | From |
@@ -29,7 +38,7 @@ Front-end development: `cd frontend && npm ci && npm run dev` serves on :3200 an
 | Remote Filing | `/remoteFiling` | eds-ui |
 | Queue Readers | `/queueReaders` | eds-ui, plus dds-ui's "Deploy All" |
 | Queue Server Admin | `/queueServerAdmin` | dds-ui port (rebuilt, see below) |
-| Subscriber API, HL7 Receiver, HL7v2 API, SFTP Reader, Scheduled Tasks, Statistics | as named | eds-ui |
+| Subscriber API, HL7v2 API, SFTP Reader, Scheduled Tasks, Statistics | as named | eds-ui |
 | Audit | `/audit` | eds-common-js (common/api AuditEndpoint) |
 | Monitoring (logging) | `/monitoring` | eds-ui |
 | Routing Config | `/routingConfig` | eds-ui |
@@ -37,6 +46,9 @@ Front-end development: `cd frontend && npm ci && npm run dev` serves on :3200 an
 | Config Manager | `/configManager` | eds-ui |
 
 Session-only state (filters, display options) is kept per page for the browser session, as the Angular services did.
+
+**Removed pages:** HL7 Receiver (`/hl7Receiver`, eds-ui's Mirth channel status and pause/resume) was removed on 2026-12-07 at the
+user's request, together with its back end (`Hl7ReceiverEndpoint`, `/api/hl7Receiver/*`). The HL7v2 API page stays.
 
 ### SFTP Reader page: Add Feed and Interface Types (VHP, 2026-11-24)
 
@@ -103,7 +115,8 @@ inbound transform is chosen from `SourceSystem` (`MessageTransformInbound`). `me
 
 The formats that can be processed are now a list in the config DB row **`global` / `message_formats`**: a JSON array
 of `{"format", "description", "sftpReader", "transform"}` (`messageformats/MessageFormats`). Create it with
-`db/migrations/2026-11-25_message_formats.sql` (15 formats; safe to re-run, it never overwrites the row).
+`db/migrations/2026-11-25_message_formats.sql` (16 formats; safe to re-run, it never overwrites the row). A row created
+before 2026-12-07 lacks MEDICUSCSV: add it with `db/migrations/2026-12-07_message_format_medicus.sql`.
 
 - **System Config**: the Message Format drop-down offers only `transform` formats. A System whose stored format is not
   listed is shown with an error, and can't be saved until a listed format is chosen. **New Format** (`vhp_ui_admin`)
@@ -284,7 +297,9 @@ The dds-ui version could not have worked and was unsafe:
 Set `CONFIG_JDBC_URL`, `CONFIG_JDBC_USERNAME`, `CONFIG_JDBC_PASSWORD` and `CONFIG_JDBC_CLASS=com.mysql.cj.jdbc.Driver`.
 All the databases are MySQL. The PostgreSQL driver (42.7.4, `runtime`) is in the WAR only because core's
 `ConnectionManager.isPostgreSQL()` does `instanceof org.postgresql.jdbc.PgConnection`; without it the HL7 Receiver
-page fails with `NoClassDefFoundError` (2026-11-18). (The SFTP Reader page no longer goes through `ConnectionManager`.)
+page failed with `NoClassDefFoundError` (2026-11-18). That page was removed on 2026-12-07 (see "Removed pages"), and the
+SFTP Reader page no longer goes through `ConnectionManager`; the driver is kept because other core DALs can still reach
+that check.
 
 | config_id | Used for |
 |---|---|

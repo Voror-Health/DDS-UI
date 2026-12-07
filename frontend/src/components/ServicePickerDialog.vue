@@ -88,6 +88,6 @@ function ok() {
 }
 
 .item:nth-child(odd) {
-  background: #f7f8fa;
+  background: var(--vr-surface-2);
 }
 </style>

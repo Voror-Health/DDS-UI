@@ -104,11 +104,11 @@
       </div>
       <div class="field mb-1">
         <label>Exchange</label>
-        <Select v-model="override.data.exchangeName" :options="exchangeNames" showClear placeholder=" " />
+        <Select v-model="override.data.exchangeName" :options="exchangeNames" showClear />
       </div>
       <div class="field">
         <label>Routing Key</label>
-        <Select v-model="override.data.routingKey" :options="(routingMap[override.data.exchangeName] || []).map((r) => r.routeKey)" placeholder=" " />
+        <Select v-model="override.data.routingKey" :options="(routingMap[override.data.exchangeName] || []).map((r) => r.routeKey)" />
       </div>
       <template #footer>
         <Button label="Cancel" severity="secondary" @click="override.visible = false" />

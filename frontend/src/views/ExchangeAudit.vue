@@ -76,7 +76,7 @@
             <Column header="Size">
               <template #body="{ data }">
                 <span class="nowrap">
-                  <span :style="{ backgroundColor: sizeColour(data), padding: '0 3px' }">{{ data.exchangeSizeDesc }}</span>
+                  <span :style="{ backgroundColor: sizeColour(data), color: data.exchangeSizeBytes ? '#10202c' : undefined, padding: '0 3px' }">{{ data.exchangeSizeDesc }}</span>
                   <i v-if="isBulk(data)" class="fa-solid fa-circle-plus ml-1" v-tooltip="'Bulk extract'"></i>
                   <i v-if="!canBeQueued(data)" class="fa-solid fa-chevron-down ml-1" v-tooltip="'Cannot be re-queued'"></i>
                   <i v-if="!hasPatientData(data)" class="fa-solid fa-square-minus ml-1" v-tooltip="'No patient data'"></i>
@@ -105,7 +105,7 @@
             <div class="filters mb-1">
               <div class="field" style="width: 11rem">
                 <label>Post to exchange</label>
-                <Select v-model="s.postExchange" :options="postExchanges" optionLabel="label" optionValue="value" showClear placeholder=" " />
+                <Select v-model="s.postExchange" :options="postExchanges" optionLabel="label" optionValue="value" showClear />
               </div>
               <div class="field" style="width: 16rem">
                 <label>Exchanges to post</label>
@@ -164,7 +164,7 @@
             </div>
             <div class="field mb-1">
               <label>Publisher config</label>
-              <Select v-model="service.publisherConfigName" :options="publisherConfigList" showClear filter placeholder=" " />
+              <Select v-model="service.publisherConfigName" :options="publisherConfigList" showClear filter />
             </div>
             <Button label="Save" severity="success" size="small" @click="savePublisherMode" />
           </div>
@@ -513,7 +513,7 @@ function duration(a) {
 const MIN_LOG = Math.log10(1 / (1024 * 1024))
 function sizeColour(exchange) {
   const size = exchange.exchangeSizeBytes
-  if (!size) return '#FFFFFF'
+  if (!size) return 'transparent'
   let log10 = Math.log10(size / (1024 * 1024)) + Math.abs(MIN_LOG)
   const max = 10
   if (log10 > max) log10 = max

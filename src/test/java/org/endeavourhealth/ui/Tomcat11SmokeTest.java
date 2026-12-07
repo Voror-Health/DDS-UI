@@ -339,7 +339,7 @@ class Tomcat11SmokeTest {
         JsonNode first = body.get("formats").get(0);
         assertEquals("EMISCSV", first.get("format").asText());
         assertTrue(first.get("sftpReader").asBoolean() && first.get("transform").asBoolean(), first.toString());
-        assertEquals(15, body.get("formats").size());
+        assertEquals(16, body.get("formats").size());
     }
 
     @Test
@@ -349,7 +349,7 @@ class Tomcat11SmokeTest {
                 "/api/service/tagNames", "/api/exchangeAudit/getTransformErrorSummaries", "/api/subscribers/subscribers",
                 "/api/remoteFiling/getRemoteFilers", "/api/queueReader/status?applicationName=queuereader",
                 "/api/queueReader/instances", "/api/queueServer/servers", "/api/frailtyApi/subscriberFlags",
-                "/api/hl7Receiver/channelStatus", "/api/hl7v2Api/status", "/api/sftpReader/instances",
+                "/api/hl7v2Api/status", "/api/sftpReader/instances",
                 "/api/sftpReader/interfaceTypes", "/api/sftpReader/instanceNames",
                 "/api/scheduledTask/rules", "/api/audit/modules", "/api/logging/getLoggingEvents?page=0",
                 "/api/rabbit/routings", "/api/library/getSystems",

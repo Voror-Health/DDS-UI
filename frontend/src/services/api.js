@@ -116,11 +116,6 @@ export const frailtyApi = {
   getSubscriberFlags: () => get('frailtyApi/subscriberFlags'),
 }
 
-export const hl7ReceiverApi = {
-  getStatus: () => get('hl7Receiver/channelStatus'),
-  pauseChannel: (channelId, pause) => post(`hl7Receiver/pause/${channelId}/${pause}`, {}),
-}
-
 export const hl7v2Api = {
   getStatus: () => get('hl7v2Api/status'),
 }

@@ -10,8 +10,8 @@ import java.sql.SQLException;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
- * ConnectionManager.isPostgreSQL() references org.postgresql.jdbc.PgConnection directly, and the SFTP Reader and
- * HL7 Receiver endpoints call it. Without the PostgreSQL driver on the classpath they fail with NoClassDefFoundError.
+ * ConnectionManager.isPostgreSQL() references org.postgresql.jdbc.PgConnection directly, and core DALs call it
+ * (the removed HL7 Receiver endpoint did). Without the PostgreSQL driver on the classpath they fail with NoClassDefFoundError.
  */
 class PostgresDriverOnClasspathTest {
 

@@ -1,14 +1,18 @@
+/* Voror theme: fonts, light/dark tokens (--vr-*), sidebar / top bar / page header styles.
+   Canonical copy in D:\VHP\voror\themes\ui (D:\VHP\voror\themes\sync.sh); PrimeVue's colours come from theme/voror-preset.ts. */
+@import './theme/voror-theme.css';
+
+/* the old DDS names, now mapped onto the theme so the pages follow light and dark */
 :root {
-  --dds-navy: #04466b;
-  --dds-side: #5a7999;
-  --dds-bg: #f4f6f9;
-  --dds-text: #1f2d3d;
-  --dds-muted: #6b7785;
-  --dds-border: #dde2e8;
-  --dds-ok: #1e8e3e;
-  --dds-warn: #b26a00;
-  --dds-err: #c62828;
-  --sidebar-w: 230px;
+  --dds-navy: var(--vr-heading);
+  --dds-bg: var(--vr-bg);
+  --dds-text: var(--vr-text);
+  --dds-muted: var(--vr-text-muted);
+  --dds-border: var(--vr-border);
+  --dds-ok: var(--vr-success);
+  --dds-warn: var(--vr-warning);
+  --dds-err: var(--vr-danger);
+  --sidebar-w: var(--vr-sidebar-w);
 }
 
 * {
@@ -17,16 +21,11 @@
 
 html,
 body {
-  margin: 0;
-  padding: 0;
-  background: var(--dds-bg);
-  color: var(--dds-text);
-  font-family: 'Inter', 'Segoe UI', Helvetica, Arial, sans-serif;
   font-size: 14px;
 }
 
 a {
-  color: #0b6aa2;
+  color: var(--vr-link);
   cursor: pointer;
   text-decoration: none;
 }
@@ -43,8 +42,6 @@ a:hover {
 
 .sidebar {
   width: var(--sidebar-w);
-  background: var(--dds-side);
-  color: #fff;
   position: fixed;
   top: 0;
   bottom: 0;
@@ -56,63 +53,47 @@ a:hover {
 }
 
 .layout.collapsed {
-  --sidebar-w: 52px;
-}
-
-.brand {
-  background: var(--dds-navy);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  height: 52px;
-  padding: 0 0.5rem;
-  white-space: nowrap;
-}
-
-.brand-text {
-  font-weight: 600;
-  font-size: 1rem;
+  --sidebar-w: var(--vr-sidebar-w-collapsed);
 }
 
 .collapse-btn {
+  margin-left: auto;
   background: none;
   border: 0;
-  color: #fff;
-  font-size: 1.1rem;
-  width: 36px;
-  height: 36px;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 1rem;
+  width: 32px;
+  height: 32px;
   cursor: pointer;
   flex-shrink: 0;
 }
 
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 1rem;
+.collapse-btn:hover {
+  background: var(--vr-sidebar-hover);
   color: #fff;
-  white-space: nowrap;
-  border-left: 3px solid transparent;
 }
 
-.menu-item i {
-  width: 18px;
-  text-align: center;
-  flex-shrink: 0;
+.layout.collapsed .vr-sidebar-brand {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.4rem 0;
 }
 
-.menu-item:hover {
-  background: rgba(255, 255, 255, 0.12);
-  text-decoration: none;
+.layout.collapsed .collapse-btn {
+  margin: 0;
 }
 
-.menu-item.active {
-  background: rgba(4, 70, 107, 0.55);
-  border-left-color: #fff;
+.layout.collapsed .vr-nav-item {
+  margin: 1px 6px;
+  justify-content: center;
+  padding: 0;
 }
 
-.layout.collapsed .brand-text,
-.layout.collapsed .menu-item span {
+.layout.collapsed .vr-brand-text,
+.layout.collapsed .vr-nav-item span,
+.layout.collapsed .vr-sidebar-footer {
   display: none;
 }
 
@@ -123,35 +104,10 @@ a:hover {
   transition: margin-left 0.15s ease;
 }
 
-.topbar {
-  height: 52px;
-  background: #fff;
-  border-bottom: 1px solid var(--dds-border);
-  display: flex;
-  align-items: center;
-  padding: 0 1rem;
-  gap: 0.75rem;
-  position: sticky;
-  top: 0;
-  z-index: 50;
-}
-
-.topbar .title {
-  font-weight: 600;
-  color: var(--dds-navy);
-}
-
-.topbar .user {
-  color: var(--dds-muted);
-}
-
-.spacer {
-  flex: 1;
-}
-
 .content {
-  padding: 1rem 1.25rem 2rem;
+  padding: 1.25rem 1.5rem 2rem;
 }
+
 
 /* ---------- pages ---------- */
 .page-header {
@@ -163,8 +119,8 @@ a:hover {
 }
 
 .page-header h1 {
-  font-size: 1.35rem;
-  font-weight: 600;
+  font-size: 1.6rem;
+  font-weight: 300;
   margin: 0;
   color: var(--dds-navy);
 }
@@ -182,15 +138,17 @@ a:hover {
 }
 
 .card {
-  background: #fff;
+  background: var(--vr-surface);
   border: 1px solid var(--dds-border);
-  border-radius: 6px;
-  padding: 0.9rem 1rem;
+  border-radius: var(--vr-radius);
+  box-shadow: var(--vr-shadow-sm);
+  padding: 1rem 1.15rem;
   margin-bottom: 1rem;
 }
 
 .card h2 {
-  font-size: 1.05rem;
+  font-size: 1.15rem;
+  font-weight: 400;
   margin: 0 0 0.6rem;
   color: var(--dds-navy);
 }
@@ -212,7 +170,7 @@ a:hover {
 .field > label,
 .field-label {
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--dds-muted);
 }
 
@@ -239,17 +197,29 @@ a:hover {
   .grid-3 {
     grid-template-columns: 1fr;
   }
-  .layout:not(.collapsed) {
-    --sidebar-w: 52px;
+  /* narrow screens: the menu is always icons only */
+  .layout {
+    --sidebar-w: var(--vr-sidebar-w-collapsed) !important;
   }
-  .layout .brand-text,
-  .layout .menu-item span {
+  .layout .vr-brand-text,
+  .layout .vr-nav-item span,
+  .layout .vr-sidebar-footer,
+  .layout .collapse-btn {
     display: none;
+  }
+  .layout .vr-nav-item {
+    margin: 1px 6px;
+    justify-content: center;
+    padding: 0;
+  }
+  .layout .vr-sidebar-brand {
+    justify-content: center;
+    padding: 0;
   }
 }
 
 pre.block {
-  background: #f7f8fa;
+  background: var(--vr-surface-2);
   border: 1px solid var(--dds-border);
   border-radius: 4px;
   padding: 0.6rem;
@@ -262,7 +232,7 @@ pre.block {
 }
 
 .mono {
-  font-family: Consolas, 'Courier New', monospace;
+  font-family: var(--vr-font-mono);
   font-size: 0.85em;
 }
 
@@ -283,7 +253,7 @@ pre.block {
 }
 
 .bold {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .nowrap {
@@ -307,15 +277,15 @@ pre.block {
 }
 
 .row-selected > td {
-  background: #e3f0fa !important;
+  background: var(--vr-row-selected) !important;
 }
 
 .row-error > td {
-  background: #fdecea !important;
+  background: var(--vr-danger-bg) !important;
 }
 
 .row-warn > td {
-  background: #fff6e0 !important;
+  background: var(--vr-warning-bg) !important;
 }
 
 .row-muted > td {
@@ -386,4 +356,13 @@ table.simple th {
   font-size: 0.8rem;
   color: var(--dds-muted);
   font-weight: 600;
+}
+
+/* table headers in the theme's quiet style */
+.p-datatable .p-datatable-thead > tr > th {
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--vr-text-muted);
+  background: var(--vr-surface-2);
 }

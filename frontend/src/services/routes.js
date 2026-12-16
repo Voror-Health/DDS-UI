@@ -2,7 +2,7 @@
 // from window.location, for the API base URL, the Casdoor callback URL and the router.
 // Keep in sync with router/index.js.
 export const KNOWN_ROUTES = [
-  'services', 'serviceEdit', 'exchangeAudit', 'transformErrors', 'subscribers', 'remoteFiling',
+  'services', 'serviceEdit', 'exchangeAudit', 'transformErrors', 'subscribers', 'remoteFiling', 'delivery',
   'queueReaders', 'queueServerAdmin', 'subscriberApi', 'hl7v2Api', 'sftpReader',
   'scheduledTasks', 'stats', 'audit', 'monitoring', 'routingConfig', 'systems', 'systemEdit',
   'configManager', 'callback',

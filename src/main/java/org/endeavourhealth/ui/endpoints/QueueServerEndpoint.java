@@ -656,6 +656,32 @@ public class QueueServerEndpoint extends AbstractEndpoint {
         return Response.ok().entity(result).build();
     }
 
+    /** Subscriber set-up (step 4b): the queue servers readers can be started on, by number ("server_ips" row). */
+    public static java.util.List<String> serverNumbers() throws Exception {
+        java.util.List<String> numbers = new java.util.ArrayList<>();
+        for (JsonNode n : new QueueServerEndpoint().loadServerList()) {
+            numbers.add(n.get("serverNumber").asText());
+        }
+        return numbers;
+    }
+
+    /**
+     * Subscriber set-up (step 4b): starts a queue reader on a queue server, exactly as "Start" here does
+     * ({@code runNohup.sh "<config id> <memory>"} over SSH, memory from the queue type's defaults).
+     */
+    public static String startReader(String serverNumber, String readerConfigId) throws Exception {
+        QueueServerEndpoint e = new QueueServerEndpoint();
+        String serverInfo = e.getServerInfo(serverNumber);
+        if (serverInfo == null) {
+            throw new IllegalArgumentException("Server not found: " + serverNumber);
+        }
+        String memory = e.getMemoryForQueueFromConfig(readerConfigId);
+        String command = "sudo /home/ubuntu/queueReader/runNohup.sh \"" + QueueServerSsh.checkQueueName(readerConfigId) + " "
+                + QueueServerSsh.checkMemory(memory) + "\"";
+        e.executeSshCommand(e.parseUserAndIp(serverInfo), command, serverInfo.split("\\|")[2]);
+        return "Start command sent for " + readerConfigId + " on QR" + serverNumber;
+    }
+
     private ArrayNode loadServerList() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         ArrayNode result = mapper.createArrayNode();

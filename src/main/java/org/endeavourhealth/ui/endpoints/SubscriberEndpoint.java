@@ -55,12 +55,12 @@ public class SubscriberEndpoint extends AbstractEndpoint {
     @Consumes(MediaType.APPLICATION_JSON)
     @Timed(absolute = true, name="SubscriberEndpoint.subscribers")
     @Path("/subscribers")
-    public Response getSubscribers(@Context SecurityContext sc) throws Exception {
+    public Response getSubscribers(@Context SecurityContext sc, @HeaderParam("Authorization") String authorization) throws Exception {
         super.setLogbackMarkers(sc);
 
         userAudit.save(SecurityUtils.getCurrentUserId(sc), getOrganisationUuidFromToken(sc), AuditAction.Load, "Get Subscribers");
 
-        List<JsonSubscriberStatus> ret = getSubscriberSummaryJson();
+        List<JsonSubscriberStatus> ret = getSubscriberSummaryJson(authorization);
 
         clearLogbackMarkers();
 
@@ -75,12 +75,13 @@ public class SubscriberEndpoint extends AbstractEndpoint {
     @Consumes(MediaType.APPLICATION_JSON)
     @Timed(absolute = true, name="SubscriberEndpoint.subscriberDetail")
     @Path("/subscriberDetail")
-    public Response getSubscriberDetail(@Context SecurityContext sc, @QueryParam("subscriberName") String subscriberName) throws Exception {
+    public Response getSubscriberDetail(@Context SecurityContext sc, @QueryParam("subscriberName") String subscriberName,
+                                        @HeaderParam("Authorization") String authorization) throws Exception {
         super.setLogbackMarkers(sc);
 
         userAudit.save(SecurityUtils.getCurrentUserId(sc), getOrganisationUuidFromToken(sc), AuditAction.Load, "Get Subscriber Detail", "Subscriber", subscriberName);
 
-        JsonSubscriberStatus ret = getSubscriberDetailJson(subscriberName);
+        JsonSubscriberStatus ret = getSubscriberDetailJson(subscriberName, authorization);
 
         clearLogbackMarkers();
 
@@ -94,12 +95,13 @@ public class SubscriberEndpoint extends AbstractEndpoint {
     /**
      * gets top level details on the subscriber feeds
      */
-    private List<JsonSubscriberStatus> getSubscriberSummaryJson() throws Exception {
+    /** @param authorization the user's, passed to vhp-subscriber for the last data of its subscribers */
+    private List<JsonSubscriberStatus> getSubscriberSummaryJson(String authorization) throws Exception {
 
         //retrieve all the data we need, using a short-duration cache
         LastDataCache lastData = cachedSubscriberData.get();
         if (lastData == null) {
-            lastData = new LastDataCache(null);
+            lastData = new LastDataCache(null, authorization);
             cachedSubscriberData.set(lastData);
         }
 
@@ -110,10 +112,10 @@ public class SubscriberEndpoint extends AbstractEndpoint {
         return ret;
     }
 
-    private JsonSubscriberStatus getSubscriberDetailJson(String specificSubscriber) throws Exception {
+    private JsonSubscriberStatus getSubscriberDetailJson(String specificSubscriber, String authorization) throws Exception {
 
         //for the detail view, we only want to load data specific to that subscriber, so don't bother using a cache
-        LastDataCache lastData = new LastDataCache(specificSubscriber);
+        LastDataCache lastData = new LastDataCache(specificSubscriber, authorization);
 
         List<JsonSubscriberStatus> ret = getSubscribersStatus(true, lastData);
         return ret.get(0); //since our last data cache was initialised with the specific subscriber, this will only have one element
@@ -221,6 +223,8 @@ public class SubscriberEndpoint extends AbstractEndpoint {
         status.setExcludePatientsWithoutNhsNumber(excludePatientsWithoutNhsNumber);
         status.setSubscriberLocation(subscriberLocation);
         status.setRemoteSubscriberId(remoteSubscriberId);
+        status.setDeliveryService(lastData.usesDeliveryService(status.getName()));
+        status.setDeliveryError(lastData.getDeliveryError(status.getName()));
         status.setCohortType(cohortType);
         status.setCohortDesc(cohortDesc);
 

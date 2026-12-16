@@ -5,6 +5,8 @@ export default [
   { caption: 'Publisher Errors', icon: 'fa-solid fa-right-left', route: '/transformErrors' },
   { caption: 'Subscribers', icon: 'fa-solid fa-circle-down', route: '/subscribers' },
   { caption: 'Remote Filing', icon: 'fa-solid fa-square-up-right', route: '/remoteFiling' },
+  // VHP: new subscribers, delivered by vhp-subscriber (the existing ones stay on Remote Filing)
+  { caption: 'Subscriber Delivery', icon: 'fa-solid fa-truck-fast', route: '/delivery' },
   { caption: 'Queue Readers', icon: 'fa-solid fa-gauge-high', route: '/queueReaders' },
   { caption: 'Queue Server Admin', icon: 'fa-solid fa-server', route: '/queueServerAdmin' },
   { caption: 'Subscriber API', icon: 'fa-solid fa-flask', route: '/subscriberApi' },

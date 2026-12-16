@@ -29,6 +29,7 @@ http.interceptors.response.use(
 /** GET returning the response body. params are sent as the query string. */
 export const get = (url, params, cfg = {}) => http.get(url, { params, ...cfg }).then((r) => r.data)
 export const post = (url, body, params, cfg = {}) => http.post(url, body, { params, ...cfg }).then((r) => r.data)
+export const put = (url, body, params, cfg = {}) => http.put(url, body, { params, ...cfg }).then((r) => r.data)
 export const del = (url, params) => http.delete(url, { params }).then((r) => r.data)
 
 /** Turns an axios error into a short message for a toast. */

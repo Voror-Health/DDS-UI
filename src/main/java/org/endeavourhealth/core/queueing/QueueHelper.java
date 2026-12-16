@@ -44,7 +44,8 @@ import java.util.stream.Collectors;
  * findExchangeConfig only accepts a PostMessageToExchange whose Exchange is exactly that name. The VHP config
  * (messaging-api api-configuration, queue reader pipelines) posts to VhpInbound/VhpProtocol/..., so DDS-UI's
  * "Post to exchange" failed with "Failed to find PostMessageToExchange config details for exchange INBOUND".
- * Here each ExchangeName also accepts the Vhp* name (see ExchangeName.matches). getName() still returns the Eds*
+ * Here each ExchangeName accepts any exchange whose name contains its stage word (.*Inbound.*, see ExchangeName.matches
+ * and chooseExchangeConfig; the routings config row breaks ties). getName() still returns the Eds*
  * name, because exchange event text ("Manually pushed into EdsInbound exchange") is matched on by OpenEnvelope and
  * routines. The exchange actually posted to is whatever the matched config names (e.g. VhpInbound).
  */
@@ -94,30 +95,67 @@ public class QueueHelper {
             this.name = name;
         }
 
+        /**
+         * VHP: accepts the Endeavour name (EdsInbound), the VHP name (VhpInbound) or any other exchange name that
+         * contains exactly one stage word (Inbound, Protocol, Transform, Subscriber), ignoring case.
+         */
         public static ExchangeName fromName(String s) {
             for (ExchangeName n: values()) {
-                if (n.matches(s)) { //VHP: also accept the Vhp* name
+                if (n.isStandardName(s)) {
                     return n;
                 }
             }
+            ExchangeName found = null;
+            for (ExchangeName n: values()) {
+                if (n.matches(s)) {
+                    if (found != null) {
+                        throw new IllegalArgumentException("Ambiguous exchange name [" + s + "]: matches both "
+                                + found.getStage() + " and " + n.getStage());
+                    }
+                    found = n;
+                }
+            }
+            if (found != null) {
+                return found;
+            }
             throw new IllegalArgumentException("Unknown exchange name [" + s + "]");
+        }
+
+        /**
+         * VHP: the stage word in the exchange name (Inbound, Protocol, Transform, Subscriber).
+         */
+        String getStage() {
+            return name.substring(ENDEAVOUR_PREFIX.length());
         }
 
         /**
          * VHP: true if the given RabbitMQ exchange name is this exchange under its Endeavour name (EdsInbound) or its
          * VHP name (VhpInbound), ignoring case.
          */
-        private boolean matches(String exchange) {
+        boolean isStandardName(String exchange) {
+            return exchange != null
+                    && (name.equalsIgnoreCase(exchange) || (VHP_PREFIX + getStage()).equalsIgnoreCase(exchange));
+        }
+
+        /**
+         * VHP: true if the given RabbitMQ exchange name is for this stage: it matches .*Inbound.* (etc., ignoring case),
+         * and isn't a dead-letter exchange or queue (-DLE, -DLQ).
+         */
+        boolean matches(String exchange) {
             if (exchange == null) {
                 return false;
             }
-            return name.equalsIgnoreCase(exchange)
-                    || ("Vhp" + name.substring(VHP_RENAMED_PREFIX.length())).equalsIgnoreCase(exchange);
+            String lower = exchange.toLowerCase(Locale.ROOT);
+            if (lower.endsWith("-dle") || lower.endsWith("-dlq")) {
+                return false;
+            }
+            return lower.contains(getStage().toLowerCase(Locale.ROOT));
         }
     }
 
     //VHP: the Endeavour exchange names all start with this; VHP replaced it with "Vhp"
-    private static final String VHP_RENAMED_PREFIX = "Eds";
+    private static final String ENDEAVOUR_PREFIX = "Eds";
+    private static final String VHP_PREFIX = "Vhp";
 
     private static ExpiringCache<ExchangeName, PostMessageToExchangeConfig> configCache = new ExpiringCache<>(1000L * 60L * 5L);
 
@@ -358,54 +396,144 @@ public class QueueHelper {
     public static PostMessageToExchangeConfig findExchangeConfig(ExchangeName exchangeName) throws Exception {
 
         PostMessageToExchangeConfig config = configCache.get(exchangeName);
-        if (config == null) {
+        if (config != null) {
+            return config;
+        }
 
-            //LOG.debug("Looking for config for exchange [" + exchangeName + "]");
+        //VHP: the library took the first PostMessageToExchange whose Exchange was exactly EdsInbound (etc.). Here every
+        //PostMessageToExchange in the messaging API and queue reader pipelines is collected, and chooseExchangeConfig
+        //picks the one for this stage by name pattern (.*Inbound.*), using the routings config row to break ties
+        List<PostMessageToExchangeConfig> candidates = new ArrayList<>();
 
-            //go through all the known app configs to find config for posting to the Rabbit Exchange we're interested in
+        //messaging API config first
+        String messagingApiConfigXml = ConfigManager.getConfiguration("api-configuration", "messaging-api");
+        if (!Strings.isNullOrEmpty(messagingApiConfigXml)) {
+            candidates.addAll(findExchangeConfigs(messagingApiConfigXml));
+        }
 
-            //check messaging API config first
-            String messagingApiConfigXml = ConfigManager.getConfiguration("api-configuration", "messaging-api");
-            config = findExchangeConfig(messagingApiConfigXml, exchangeName);
+        //then all Queue Reader app configs, in config_id order so the choice doesn't depend on map order
+        Map<String, String> queueReadConfigs = ConfigManager.getConfigurations("queuereader");
+        if (queueReadConfigs != null) {
+            for (String configId : new TreeMap<>(queueReadConfigs).keySet()) {
+                String queueReaderConfigXml = queueReadConfigs.get(configId);
 
-            //if no luck there, check all Queue Reader app configs
-            if (config == null) {
+                //the transform common config record is JSON, and trying to parse JSON as XML results
+                //in confusing logging to console (which seems impossible to turn off),
+                //saying "[Fatal Error] :1:1: Content is not allowed in prolog"
+                //So avoid confusion by not even trying with them
+                if (queueReaderConfigXml == null || queueReaderConfigXml.trim().startsWith("{") || queueReaderConfigXml.trim().startsWith("[")) {
+                    continue;
+                }
 
-                Map<String, String> queueReadConfigs = ConfigManager.getConfigurations("queuereader");
-                for (String configId : queueReadConfigs.keySet()) {
-                    //LOG.debug("Checking config XML for " + configId + " for exchangeName = "+exchangeName);
-                    String queueReaderConfigXml = queueReadConfigs.get(configId);
+                candidates.addAll(findExchangeConfigs(queueReaderConfigXml));
+            }
+        }
 
-                    //the transform common config record is JSON, and trying to parse JSON as XML results
-                    //in confusing logging to console (which seems impossible to turn off),
-                    //saying "[Fatal Error] :1:1: Content is not allowed in prolog"
-                    //So avoid confusion by not even trying with them
-                    if (queueReaderConfigXml.startsWith("{")) {
-                        continue;
-                    }
+        config = chooseExchangeConfig(candidates, exchangeName, readRoutingExchangeNames());
+        configCache.put(exchangeName, config);
+        LOG.info("Exchange " + exchangeName + " posts to RabbitMQ exchange " + config.getExchange());
+        return config;
+    }
 
-                    config = findExchangeConfig(queueReaderConfigXml, exchangeName);
-                    if (config != null) {
+    /**
+     * VHP: picks the PostMessageToExchange for the given stage from all those found in the config, in this order:
+     * 1. one whose exchange is the standard name (EdsInbound or VhpInbound);
+     * 2. otherwise one whose exchange matches .*Inbound.* (ignoring case), if they all name the same exchange;
+     * 3. if several different exchanges match, the one that is also an exchangeName in the routings config row.
+     * Throws a BadRequestException if there is none, or if the choice is still ambiguous.
+     */
+    static PostMessageToExchangeConfig chooseExchangeConfig(List<PostMessageToExchangeConfig> candidates, ExchangeName exchangeName,
+                                                           Set<String> routingExchangeNames) {
+
+        List<PostMessageToExchangeConfig> matching = new ArrayList<>();
+        for (PostMessageToExchangeConfig c: candidates) {
+            if (c != null && exchangeName.matches(c.getExchange())) {
+                matching.add(c);
+            }
+        }
+
+        if (matching.isEmpty()) {
+            throw new BadRequestException("Failed to find PostMessageToExchange config details for exchange " + exchangeName
+                    + " (an exchange whose name contains " + exchangeName.getStage()
+                    + " in the messaging-api api-configuration PostMessageAsync pipeline or a queuereader pipeline)");
+        }
+
+        for (PostMessageToExchangeConfig c: matching) {
+            if (exchangeName.isStandardName(c.getExchange())) {
+                return c;
+            }
+        }
+
+        Set<String> names = distinctExchangeNames(matching);
+        if (names.size() == 1) {
+            return matching.get(0);
+        }
+
+        if (routingExchangeNames != null && !routingExchangeNames.isEmpty()) {
+            List<PostMessageToExchangeConfig> routed = new ArrayList<>();
+            for (PostMessageToExchangeConfig c: matching) {
+                for (String r: routingExchangeNames) {
+                    if (r != null && r.equalsIgnoreCase(c.getExchange())) {
+                        routed.add(c);
                         break;
                     }
                 }
             }
+            if (!routed.isEmpty() && distinctExchangeNames(routed).size() == 1) {
+                return routed.get(0);
+            }
         }
 
-        if (config == null) {
-            throw new BadRequestException("Failed to find PostMessageToExchange config details for exchange " + exchangeName
-                    + " (" + exchangeName.getName() + " or Vhp" + exchangeName.getName().substring(VHP_RENAMED_PREFIX.length())
-                    + " in the messaging-api api-configuration PostMessageAsync pipeline or a queuereader pipeline)");
-        } else {
-            //add to cache
-            configCache.put(exchangeName, config);
-        }
-
-        return config;
+        throw new BadRequestException("More than one exchange for " + exchangeName + " in the pipeline config " + names
+                + " and the routings config row doesn't single one out");
     }
 
-    private static PostMessageToExchangeConfig findExchangeConfig(String configXml, ExchangeName exchangeName) throws Exception {
+    private static Set<String> distinctExchangeNames(List<PostMessageToExchangeConfig> configs) {
+        Set<String> ret = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (PostMessageToExchangeConfig c: configs) {
+            ret.add(c.getExchange());
+        }
+        return ret;
+    }
 
+    /**
+     * VHP: the exchangeName of each route in the routings config row (the RabbitMQ routing table DDS-UI maintains).
+     * Empty if the row is missing or can't be read.
+     */
+    private static Set<String> readRoutingExchangeNames() {
+        Set<String> ret = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        try {
+            String json = ConfigManager.getConfiguration("routings");
+            if (!Strings.isNullOrEmpty(json)) {
+                ret.addAll(parseRoutingExchangeNames(json));
+            }
+        } catch (Exception ex) {
+            LOG.warn("Could not read the routings config row: " + ex.getMessage());
+        }
+        return ret;
+    }
+
+    static Set<String> parseRoutingExchangeNames(String routingsJson) throws Exception {
+        Set<String> ret = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        com.fasterxml.jackson.databind.JsonNode root = ObjectMapperPool.getInstance().readTree(routingsJson);
+        if (root != null && root.isArray()) {
+            for (com.fasterxml.jackson.databind.JsonNode route: root) {
+                com.fasterxml.jackson.databind.JsonNode name = route.get("exchangeName");
+                if (name != null && !Strings.isNullOrEmpty(name.asText())) {
+                    ret.add(name.asText());
+                }
+            }
+        }
+        return ret;
+    }
+
+    /**
+     * VHP: was findExchangeConfig(String, ExchangeName), which returned the first exact match; now returns every
+     * PostMessageToExchange in the pipeline, for chooseExchangeConfig.
+     */
+    static List<PostMessageToExchangeConfig> findExchangeConfigs(String configXml) {
+
+        List<PostMessageToExchangeConfig> ret = new ArrayList<>();
         Pipeline pipeline = null;
 
         //the config XML may be one of two serialised classes, so we use a try/catch to safely try both if necessary
@@ -424,24 +552,21 @@ public class QueueHelper {
 
             } catch (Exception ex2) {
                 //we also have some non-XML config records in there, so we'll get another exception for them
-                return null;
+                return ret;
             }
         }
-        //LOG.debug("Got pipeline " + pipeline.getPipelineComponents());
+
+        if (pipeline == null || pipeline.getPipelineComponents() == null) {
+            return ret;
+        }
 
         for (ComponentConfig comp: pipeline.getPipelineComponents()) {
-            //LOG.debug("Got component " + comp.getClass().getName());
             if (comp instanceof PostMessageToExchangeConfig) {
-                PostMessageToExchangeConfig exchangeConfig = (PostMessageToExchangeConfig)comp;
-                //LOG.debug("Config exchange name = [" + exchangeConfig.getExchange() + "]");
-                if (exchangeName.matches(exchangeConfig.getExchange())) { //VHP: EdsInbound or VhpInbound
-                    //LOG.debug("Found match!");
-                    return exchangeConfig;
-                }
+                ret.add((PostMessageToExchangeConfig)comp);
             }
         }
 
-        return null;
+        return ret;
 
         /*return pipeline
                 .getPipelineComponents()

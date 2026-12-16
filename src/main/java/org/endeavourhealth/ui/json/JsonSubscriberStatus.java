@@ -12,6 +12,8 @@ public class JsonSubscriberStatus {
     private String excludeNhsNumberRegex;
     private boolean excludePatientsWithoutNhsNumber;
     private Integer remoteSubscriberId;
+    private boolean deliveryService; //delivered by vhp-subscriber: see the Subscriber Delivery page
+    private String deliveryError; //why vhp-subscriber's last data couldn't be read
     private String subscriberLocation;
     private String cohortType;
     private List<String> cohort;
@@ -352,5 +354,21 @@ public class JsonSubscriberStatus {
 
     public void incrementOutboundError() {
         this.outboundError++;
+    }
+
+    public boolean isDeliveryService() {
+        return deliveryService;
+    }
+
+    public void setDeliveryService(boolean deliveryService) {
+        this.deliveryService = deliveryService;
+    }
+
+    public String getDeliveryError() {
+        return deliveryError;
+    }
+
+    public void setDeliveryError(String deliveryError) {
+        this.deliveryError = deliveryError;
     }
 }

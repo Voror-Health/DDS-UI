@@ -42,6 +42,14 @@
         <ReadOnly label="Description" :value="status.description" class="span-3" />
         <ReadOnly label="Location" :value="status.subscriberLocation" />
         <ReadOnly label="Remote Subscriber ID" :value="status.remoteSubscriberId" />
+        <div v-if="status.deliveryService" class="field">
+          <label>Delivery</label>
+          <div>
+            By vhp-subscriber:
+            <router-link :to="'/delivery/' + status.remoteSubscriberId">Subscriber Delivery</router-link>
+            <Message v-if="status.deliveryError" severity="warn" size="small" class="mt-1">{{ status.deliveryError }}</Message>
+          </div>
+        </div>
         <ReadOnly label="Schema" :value="status.schema" />
         <ReadOnly label="Cohort" :value="status.cohortDesc" />
         <ReadOnly label="PI" :value="!status.deidentified" />

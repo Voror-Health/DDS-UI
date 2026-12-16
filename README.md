@@ -36,6 +36,7 @@ both themes. Not checked against the real back end, Casdoor or Tomcat.
 | Publisher Errors | `/transformErrors` | eds-ui |
 | Subscribers (+ detail, publisher status) | `/subscribers`, `/subscribers/:name` | eds-ui |
 | Remote Filing | `/remoteFiling` | eds-ui |
+| Subscriber Delivery (+ subscriber page) | `/delivery`, `/delivery/:id` | VHP, 2026-12-15: new subscribers delivered by vhp-subscriber (below) |
 | Queue Readers | `/queueReaders` | eds-ui, plus dds-ui's "Deploy All" |
 | Queue Server Admin | `/queueServerAdmin` | dds-ui port (rebuilt, see below) |
 | Subscriber API, HL7v2 API, SFTP Reader, Scheduled Tasks, Statistics | as named | eds-ui |
@@ -46,6 +47,51 @@ both themes. Not checked against the real back end, Casdoor or Tomcat.
 | Config Manager | `/configManager` | eds-ui |
 
 Session-only state (filters, display options) is kept per page for the browser session, as the Angular services did.
+
+### Subscriber Delivery (VHP, 2026-12-15)
+
+New subscribers are delivered by **vhp-subscriber** (its README, "Operating it"); the existing remote subscribers stay on
+Remote Filing. The list shows each one's state, what is waiting, its bundles and its problems; a subscriber's page shows
+each problem with what to do about it, the ledger (click a bundle for its history and evidence), the settings and their
+versions, who did what, and its last data. `vhp_ui_admin` can pause, resume, retry, replay from a bundle and edit the
+settings, each with a reason.
+
+The back end (`endpoints/SubscriberDeliveryEndpoint`, `/api/subscriberDelivery/...`) passes only the paths the pages
+use on to vhp-subscriber's admin API, with **the signed-in user's own token** (`subscriberdelivery/SubscriberDeliveryClient`),
+so vhp-subscriber checks the roles and records the user's name. A 401 from vhp-subscriber is shown as a set-up problem
+(HTTP 502), not as a sign-out. The **Subscribers** page marks those subscribers (`"delivery": "vhp-subscriber"` in their
+`db_subscriber` row) and takes their "last data written" from vhp-subscriber instead of `data_generator`.
+
+**Audit tab (2026-12-16, vhp-subscriber PLAN.md step 5).** A subscriber's **Audit** tab lists its daily audit files (day,
+records, size, locked until, last check), with **Verify** (`vhp_ui_admin`), and, for users with vhp-subscriber's restricted
+role `vhp_subscriber_audit`, the re-identification lookups: what was sent about a patient (by VHP patient id) and who a
+pseudo id is, each with a reason, and the trail of lookups so far. The pass-through allows `audit` and `audit/lookups`
+(GET) and `audit/verify|patient|pseudo` (POST, ids in the body) for any DDS UI user: vhp-subscriber decides who may
+look up. A subscriber whose audit store is a folder (test only) gets a banner on its page.
+
+**Setting a subscriber up (2026-12-15, vhp-subscriber PLAN.md step 4b).** **New subscriber** on the list, then the
+subscriber's **Set-up** tab: a live checklist of everything it needs (vhp-subscriber README "Setting a subscriber up"),
+each with what to do and, where the DDS UI can, the button that does it. The subscriber, its settings form, Test
+connection, SFTP login, keys and receiver kit go to vhp-subscriber with the user's token (the pass-through above, which
+also allows `credential`, `credential/key`, `credential/password`, `testConnection`, `signingKey` and `receiverKit`).
+The pipeline's parts are done here (`endpoints/SubscriberSetupEndpoint`, `/api/subscriberSetup/...`,
+`subscriberdelivery/SubscriberSetup`), `vhp_ui_admin` and a reason each, and recorded in vhp-subscriber's history
+(`setupStep`):
+- the `db_subscriber` row and a transform row copied from another subscriber's (`SetupRows`), written through ConfigManager;
+- "Wire the pipeline": the `routings` entry before the subscriber exchange's other entries, the queue declared and bound
+  through the RabbitMQ management API (`RabbitQueues`, the `rabbit` row's first management node; only this queue, unlike
+  Routing Config's Synchronise), and a queue reader row copied from this system's subscriber reader;
+- starting the reader with Queue Server Admin's SSH start (`QueueServerEndpoint.startReader`), when `server_ips` lists servers;
+- the first load per publisher (`QueueHelper.queueUpFullServiceForPopulatingSubscriber`, as Exchange Audit's Full
+  refresh), refused within 6 minutes of a routing or config row change and while the publisher has inbound messages queued;
+- Go live (vhp-subscriber's resume), only when every required check passes.
+
+Checks read the config DB directly (`ConfigManager.getConfigurations`, not the 60-second cache), DataGenerator's
+`subscriber_file_sender` (ids in use), the transform database (with the transform row's own login), RabbitMQ, the
+queue readers' heartbeats and DataSteward (`/project`, its publishers, and each publisher's `distributionProjects`, the
+pipeline's own lookup). The DDS UI never creates databases: the transform database's SQL
+(`subscriberdelivery/subscriber_transform.sql`, from vhp-dbversions) is shown for a DBA. A config name whose
+`db_subscriber` row is delivered another way (internal Compass, a DataGenerator feed) can't be used.
 
 **Removed pages:** HL7 Receiver (`/hl7Receiver`, eds-ui's Mirth channel status and pause/resume) was removed on 2026-12-07 at the
 user's request, together with its back end (`Hl7ReceiverEndpoint`, `/api/hl7Receiver/*`). The HL7v2 API page stays.
@@ -228,8 +274,14 @@ library item.
   Exchange Audit's "Post to exchange" (and the queue reader's EMIS missing-code fix, which calls it) failed with
   `Failed to find PostMessageToExchange config details for exchange INBOUND` (seen on demo3). The app has a
   `QueueHelper` override (`src/main/java/org/endeavourhealth/core/queueing/QueueHelper.java`, copied from
-  eds-messaging-core, identical bytecode to the jar in use) where each exchange also matches its `Vhp*` name, ignoring
-  case; the message is posted to the exchange the matched config names. `getName()` still returns the `Eds*` name,
+  eds-messaging-core, identical bytecode to the jar in use) that no longer depends on fixed names (2026-12-08): it
+  collects every `PostMessageToExchange` in the messaging-api `api-configuration` and the `queuereader` pipelines and
+  picks, for each stage, one whose `<Exchange>` matches `.*Inbound.*` / `.*Protocol.*` / `.*Transform.*` /
+  `.*Subscriber.*` (ignoring case; `-DLE`/`-DLQ` never match). `EdsInbound`/`VhpInbound` win if present; if several
+  different exchanges match, the one that is also an `exchangeName` in the `routings` row is used, and if that still
+  doesn't single one out the post fails with a message naming them (rather than guessing). The choice is logged and
+  cached for 5 minutes. This applies to every post mode (This / Onwards / All, and the Protocol full/quick refresh and
+  delete modes). The message is posted to the exchange the chosen config names. `getName()` still returns the `Eds*` name,
   because the exchange event text ("Manually pushed into EdsInbound exchange") is matched on elsewhere. Public API
   matches the library (javap); StartupConfig logs an error if the jar's copy is ever loaded. The Queue Readers and
   Queue Server Admin pages also recognise `VhpInbound-A` and unprefixed (`inbound-a`) queue names, not just
@@ -309,6 +361,7 @@ that check.
 | `server_ips` (app_id `queuereader`) | the queue reader servers (`hostName`, `ipAddress`, `userAndIp`, `queues`, `awsInstanceId`), maintained from Queue Server Admin |
 | `queuereader-memory-defaults-<type>`, `queuereader-memory-override-<configId>` (app_id `queuereader`) | written by Queue Server Admin. The defaults give the heap passed to `runNohup.sh` when a queue is started without one; nothing in this workspace reads the per-reader override except the page itself (as in the dds-ui port). |
 | `database` (app_id **`sftpreader`**, falling back to `global`) | the SFTP Reader page's database: the same row vhp-sftpreader reads, `{"url": "jdbc:mysql://<host>:3306/sftpreader", "username": ..., "password": ..., "pool": {"min-idle": 1, "max-pool-size": 3}}` (`pool` optional, MySQL only). The old `db_sftp_reader` row is not used. If `sftpreader` has no such row, a `global` `database` row is used, whatever database it points at. |
+| `vhp-subscriber` | `{"url": "https://<host>/vhp-subscriber", "timeout-seconds": 30}`: vhp-subscriber, for the Subscriber Delivery pages and the last data of its subscribers. Optional: without it those pages say how to add it. |
 | `message_formats` (app_id **`global`** only) | the message formats that can be processed (see "Message formats"). Optional: without it the built-in list is used. Create with `db/migrations/2026-11-25_message_formats.sql`. |
 | `rabbit` and the Endeavour database rows (`db_admin`, `db_audit`, `db_publisher_*`, `db_subscriber`, `logback`, `metrics`, ...) | as for the original eds-ui |
 
@@ -319,13 +372,17 @@ Point the queue reader's `emis_config` → `missing_code_fix` → `dds-ui-url` a
 
 ## Tests
 
-`mvn package` runs 101 tests (14 skipped without the opt-in MySQL tests):
+`mvn package` runs 130 tests (15 skipped without the opt-in MySQL tests):
 - `Tomcat11SmokeTest`: deploys `src/main/webapp` (real web.xml / context.xml) on embedded Tomcat 11 with a test
   stand-in for the Casdoor valve (user and roles from `X-Test-*` headers) and a DataSteward HTTP stub. Checks:
   the valve challenge, `/public/*` without a token, deep links get index.html with `<base>`, admin-only actions
   answer 403 to `vhp_ui_user`, `vhp_service` tokens only reach the queue reader's machine call, queue reader stop
   refuses empty or unsafe IDs, DSM details come from DataSteward
-  with the service token, and every page's endpoints are routed.
+  with the service token, every page's endpoints are routed, and Subscriber Delivery passes the user's token and only
+  the listed paths to a vhp-subscriber stub (actions `vhp_ui_admin` only; its 401 becomes a 502), set-up's
+  pass-through and its own actions likewise.
+- `SetupRowsTest`, `SubscriberSetupTest` (subscriber set-up, with a fake pipeline): the rows it writes, the routing
+  entry's place, an existing subscriber never taken over, the checklist, first load held for 6 minutes, Go live only when ready.
 - `SystemLibraryItemRoundTripTest`: a System posted by the page goes through `QueryDocument.xsd` on save and load.
 - `SystemLibraryMySqlIntegrationTest` (opt-in): the System Config calls against a real MySQL with an empty admin DB.
   Needs a throwaway server with databases `config` (table `config(app_id, config_id, config_data)` with `global` rows
@@ -337,7 +394,8 @@ Point the queue reader's `emis_config` → `missing_code_fix` → `dds-ui-url` a
   `JsonRemoteFilerTest` (password not serialised), `DataStewardClientTest` (`getJson`, 401 retry),
   `ProjectCacheOverrideTest` (the override is the loaded copy and answers from DataSteward),
   `QueueHelperOverrideTest` (the override is the loaded copy; `VhpInbound` in demo3's messaging-api config is found
-  for INBOUND, `EdsInbound` still is), `QueueTypesTest` (queue type from `Eds*`/`Vhp*`/unprefixed queue names),
+  for INBOUND, `EdsInbound` still is, as is any `*Inbound*` name; standard names win; the `routings` row breaks ties;
+  ambiguity is an error), `QueueTypesTest` (queue type from `Eds*`/`Vhp*`/unprefixed queue names),
   `JavaxRuntimeDelegateTest` (library-style javax exceptions can be created),
   `PostgresDriverOnClasspathTest` (core's `ConnectionManager.isPostgreSQL()` works on a MySQL connection),
   `SftpReaderDbTest` (the `sftpreader`/`database` row format, MySQL only, pool settings, no password in `toString`,

@@ -1,5 +1,5 @@
 // One function per backend call, grouped as eds-ui's Angular services were.
-import { get, post, del, http } from './http'
+import { get, post, put, del, http } from './http'
 
 export const serviceApi = {
   getAll: () => get('service'),
@@ -55,6 +55,44 @@ export const remoteFilingApi = {
   getRemoteFilers: () => get('remoteFiling/getRemoteFilers'),
   getRemoteFilerStatus: (subscriberId) => get('remoteFiling/getRemoteFilerStatus', { subscriberId }),
   getQueuedMessage: (queuedMessageId) => get('remoteFiling/getQueuedMessage', { queuedMessageId }),
+}
+
+// New subscribers delivered by vhp-subscriber (the backend passes these on with the user's token)
+export const deliveryApi = {
+  list: () => get('subscriberDelivery/subscribers'),
+  alerts: () => get('subscriberDelivery/subscribers/alerts'),
+  detail: (id) => get(`subscriberDelivery/subscribers/${id}`),
+  bundles: (id, { before, state, limit } = {}) => get(`subscriberDelivery/subscribers/${id}/bundles`, { before, state: state || undefined, limit }),
+  bundle: (id, seq) => get(`subscriberDelivery/subscribers/${id}/bundles/${seq}`),
+  settings: (id) => get(`subscriberDelivery/subscribers/${id}/settings`),
+  actions: (id) => get(`subscriberDelivery/subscribers/${id}/actions`),
+  lastData: (id) => get(`subscriberDelivery/subscribers/${id}/lastData`),
+  act: (id, action, reason, fromSeq) => post(`subscriberDelivery/subscribers/${id}/${action}`, { reason, fromSeq }),
+  saveSettings: (id, settings, reason) => put(`subscriberDelivery/subscribers/${id}/settings`, { settings, reason }),
+  // set-up (vhp-subscriber PLAN.md step 4b)
+  credential: (id) => get(`subscriberDelivery/subscribers/${id}/credential`),
+  generateKey: (id, reason) => post(`subscriberDelivery/subscribers/${id}/credential/key`, { reason }),
+  setPassword: (id, password, reason) => put(`subscriberDelivery/subscribers/${id}/credential/password`, { password, reason }),
+  testConnection: (id, settings) => post(`subscriberDelivery/subscribers/${id}/testConnection`, { settings }),
+  signingKey: () => get('subscriberDelivery/subscribers/signingKey'),
+  receiverKit: (id) => get(`subscriberDelivery/subscribers/${id}/receiverKit`),
+  // the audit (vhp-subscriber step 5); the lookups need the role vhp_subscriber_audit
+  audit: (id, limit) => get(`subscriberDelivery/subscribers/${id}/audit`, { limit }),
+  verifyAudit: (id, from, to) => post(`subscriberDelivery/subscribers/${id}/audit/verify`, { from: from || undefined, to: to || undefined }),
+  auditPatient: (id, patientId, reason, from, to) => post(`subscriberDelivery/subscribers/${id}/audit/patient`,
+    { patientId, reason, from: from || undefined, to: to || undefined }),
+  auditPseudo: (id, pseudoId, reason) => post(`subscriberDelivery/subscribers/${id}/audit/pseudo`, { pseudoId, reason }),
+  auditLookups: (id) => get(`subscriberDelivery/subscribers/${id}/audit/lookups`),
+}
+
+/** Setting a subscriber up: the checklist and the pipeline's parts (config rows, routing, queue, reader, first load, go live) */
+export const setupApi = {
+  checklist: (id) => get(`subscriberSetup/${id}`),
+  suggestId: () => get('subscriberSetup/suggestId'),
+  create: (id, configName, reason) => post('subscriberSetup', { id, configName, reason }),
+  configRows: (id, form) => put(`subscriberSetup/${id}/configRows`, form),
+  transformSql: (id) => get(`subscriberSetup/${id}/transformSql`, undefined, { responseType: 'text', transformResponse: (d) => d }),
+  act: (id, action, body) => post(`subscriberSetup/${id}/${action}`, body),
 }
 
 export const rabbitApi = {

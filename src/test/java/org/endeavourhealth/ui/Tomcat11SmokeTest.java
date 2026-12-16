@@ -361,4 +361,98 @@ class Tomcat11SmokeTest {
             assertNotEquals(403, r.statusCode(), p);
         }
     }
+
+    /** Subscriber Delivery: a narrow pass-through to vhp-subscriber's admin API with the user's own token. */
+    @Test
+    void subscriberDeliveryPassesTheUsersTokenThroughAndOnlyTheListedPaths() throws Exception {
+        List<String> calls = new CopyOnWriteArrayList<>();
+        int[] status = {200};
+        HttpServer subscriber = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        subscriber.createContext("/vhp-subscriber/api/", exchange -> {
+            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            calls.add(exchange.getRequestMethod() + " " + exchange.getRequestURI() + " auth=" + exchange.getRequestHeaders().getFirst("Authorization")
+                    + (body.isEmpty() ? "" : " body=" + body));
+            byte[] bytes = (status[0] == 200 ? "[{\"id\":7}]" : "{\"error\":\"no\"}").getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(status[0], bytes.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(bytes);
+            }
+        });
+        subscriber.start();
+        try {
+            org.endeavourhealth.ui.subscriberdelivery.SubscriberDeliveryClient.initialise(new org.endeavourhealth.ui.subscriberdelivery.SubscriberDeliveryClient(
+                    HttpClient.newHttpClient(), "http://127.0.0.1:" + subscriber.getAddress().getPort() + "/vhp-subscriber/", Duration.ofSeconds(5)));
+
+            HttpResponse<String> list = send(request("/api/subscriberDelivery/subscribers/7/bundles?state=staged&limit=50", "ann", "vhp_ui_user")
+                    .header("Authorization", "Bearer users-own-token").GET().build());
+            assertEquals(200, list.statusCode(), list.body());
+            assertEquals("[{\"id\":7}]", list.body());
+            assertEquals("GET /vhp-subscriber/api/subscribers/7/bundles?state=staged&limit=50 auth=Bearer users-own-token", calls.get(0));
+
+            assertEquals(404, send(request("/api/subscriberDelivery/subscribers/7/../../secrets", "ann", "vhp_ui_user").GET().build()).statusCode());
+            assertEquals(404, send(request("/api/subscriberDelivery/subscribers/7/content", "ann", "vhp_ui_user").GET().build()).statusCode());
+            assertEquals(403, send(request("/api/subscriberDelivery/subscribers/7/pause", "ann", "vhp_ui_user")
+                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{\"reason\":\"look\"}")).build()).statusCode(),
+                    "only vhp_ui_admin may act");
+            assertEquals(1, calls.size(), "none of those reached vhp-subscriber");
+
+            HttpResponse<String> pause = send(request("/api/subscriberDelivery/subscribers/7/pause", "bea", "vhp_ui_admin")
+                    .header("Authorization", "Bearer admins-token").header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"reason\":\"receiver asked\"}")).build());
+            assertEquals(200, pause.statusCode(), pause.body());
+            assertEquals("POST /vhp-subscriber/api/subscribers/7/pause auth=Bearer admins-token body={\"reason\":\"receiver asked\"}", calls.get(1));
+
+            //set-up (step 4b): the SFTP login and connection test are passed on for admins only
+            assertEquals(403, send(request("/api/subscriberDelivery/subscribers/7/credential/password", "ann", "vhp_ui_user")
+                    .header("Content-Type", "application/json").PUT(HttpRequest.BodyPublishers.ofString("{\"password\":\"x\"}")).build()).statusCode());
+            assertEquals(403, send(request("/api/subscriberDelivery/subscribers/7/testConnection", "ann", "vhp_ui_user")
+                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{}")).build()).statusCode());
+            assertEquals(2, calls.size(), "refused before reaching vhp-subscriber");
+            HttpResponse<String> key = send(request("/api/subscriberDelivery/subscribers/7/credential/key", "bea", "vhp_ui_admin")
+                    .header("Authorization", "Bearer admins-token").header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"reason\":\"receiver wants a key\"}")).build());
+            assertEquals(200, key.statusCode(), key.body());
+            assertTrue(calls.get(2).startsWith("POST /vhp-subscriber/api/subscribers/7/credential/key auth=Bearer admins-token"), calls.get(2));
+            assertEquals(200, send(request("/api/subscriberDelivery/subscribers/7/receiverKit", "ann", "vhp_ui_user").GET().build()).statusCode());
+            assertEquals(200, send(request("/api/subscriberDelivery/subscribers/signingKey", "ann", "vhp_ui_user").GET().build()).statusCode());
+            //the set-up page's own actions need vhp_ui_admin too
+            assertEquals(403, send(request("/api/subscriberSetup/7/pipeline", "ann", "vhp_ui_user")
+                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{\"reason\":\"look look\"}")).build()).statusCode());
+            assertEquals(403, send(request("/api/subscriberSetup", "ann", "vhp_ui_user")
+                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{\"id\":9}")).build()).statusCode());
+            assertEquals(403, send(request("/api/subscriberSetup/7/configRows", "ann", "vhp_ui_user")
+                    .header("Content-Type", "application/json").PUT(HttpRequest.BodyPublishers.ofString("{}")).build()).statusCode());
+            assertEquals(5, calls.size(), "none of the refused ones reached vhp-subscriber");
+            calls.clear();
+
+            //the audit (vhp-subscriber step 5): vhp-subscriber decides who may re-identify (vhp_subscriber_audit), so any DDS UI
+            //user's request is passed on with their own token; ids stay in the body
+            assertEquals(200, send(request("/api/subscriberDelivery/subscribers/7/audit?limit=1", "ann", "vhp_ui_user").GET().build()).statusCode());
+            assertEquals(200, send(request("/api/subscriberDelivery/subscribers/7/audit/lookups", "ann", "vhp_ui_user").GET().build()).statusCode());
+            HttpResponse<String> lookup = send(request("/api/subscriberDelivery/subscribers/7/audit/patient", "ann", "vhp_ui_user")
+                    .header("Authorization", "Bearer auditors-token").header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"patientId\":\"p\",\"reason\":\"SAR-1 request\"}")).build());
+            assertEquals(200, lookup.statusCode(), lookup.body());
+            assertEquals("POST /vhp-subscriber/api/subscribers/7/audit/patient auth=Bearer auditors-token body={\"patientId\":\"p\",\"reason\":\"SAR-1 request\"}",
+                    calls.get(2));
+            assertEquals(404, send(request("/api/subscriberDelivery/subscribers/7/audit/files", "ann", "vhp_ui_user").GET().build()).statusCode());
+            status[0] = 403;
+            HttpResponse<String> noRole = send(request("/api/subscriberDelivery/subscribers/7/audit/pseudo", "ann", "vhp_ui_user")
+                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{\"pseudoId\":\"x\"}")).build());
+            assertEquals(403, noRole.statusCode());
+            assertTrue(noRole.body().contains("vhp_subscriber_audit"), noRole.body());
+            status[0] = 200;
+            calls.clear();
+
+            status[0] = 401;
+            HttpResponse<String> refused = send(request("/api/subscriberDelivery/subscribers", "ann", "vhp_ui_user")
+                    .header("Authorization", "Bearer users-own-token").GET().build());
+            assertEquals(502, refused.statusCode(), "vhp-subscriber refusing the token is a set-up problem, not a reason to sign the user out");
+            assertTrue(refused.body().contains("set-up problem"), refused.body());
+        } finally {
+            org.endeavourhealth.ui.subscriberdelivery.SubscriberDeliveryClient.initialise(null);
+            subscriber.stop(0);
+        }
+    }
 }

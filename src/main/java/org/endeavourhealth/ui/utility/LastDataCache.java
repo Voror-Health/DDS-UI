@@ -10,6 +10,9 @@ import org.endeavourhealth.core.database.dal.audit.models.*;
 import org.endeavourhealth.core.database.dal.datagenerator.SubscriberZipFileUUIDsDalI;
 import org.endeavourhealth.core.database.dal.datagenerator.models.RemoteFilingRecord;
 import org.endeavourhealth.transform.subscriber.SubscriberConfig;
+import org.endeavourhealth.ui.subscriberdelivery.SubscriberDeliveryClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 
@@ -17,6 +20,8 @@ import java.util.*;
  * utility object to temporarily store a bunch of audit data about publishing and subscribing
  */
 public class LastDataCache {
+
+    private static final Logger LOG = LoggerFactory.getLogger(LastDataCache.class);
 
     public static final int MAX_OUTBOUND_WRITE_ERRORS = 11;
 
@@ -28,9 +33,19 @@ public class LastDataCache {
     private Map<CacheKey, Map<String, LastDataInSubscriber>> hmOutboundWrite = new HashMap<>();
     private Map<CacheKey, Map<String, List<RemoteFilingRecord>>> hmOutboundErrors = new HashMap<>();
     private Collection<String> subscriberNames;
-
+    /** Subscribers delivered by vhp-subscriber ("delivery": "vhp-subscriber"): their last data comes from there, not data_generator */
+    private Set<String> deliveryService = new HashSet<>();
+    /** why vhp-subscriber's last data couldn't be read, per subscriber */
+    private Map<String, String> deliveryErrors = new HashMap<>();
+    /** the signed-in user's Authorization header, passed on to vhp-subscriber; null: not read */
+    private final String authorization;
 
     public LastDataCache(String restrictToSubscriber) throws Exception {
+        this(restrictToSubscriber, null);
+    }
+
+    public LastDataCache(String restrictToSubscriber, String authorization) throws Exception {
+        this.authorization = authorization;
 
         cacheLastDataReceived();
         cacheInboundErrors();
@@ -55,8 +70,8 @@ public class LastDataCache {
         SubscriberConfig config = hmSubscriberConfigs.get(subscriberName);
         Integer remoteSubscriberId = config.getRemoteSubscriberId();
 
-        //if not a remote subscriber feed, then skip
-        if (remoteSubscriberId == null) {
+        //if not a remote subscriber feed, then skip; vhp-subscriber's own problems are on its Subscriber Delivery page
+        if (remoteSubscriberId == null || deliveryService.contains(subscriberName)) {
             return;
         }
 
@@ -99,6 +114,27 @@ public class LastDataCache {
                 hmOutboundWrite.put(key, map);
             }
             map.put(subscriberName, p);
+        }
+
+        //subscribers delivered by vhp-subscriber: what it says they have
+        for (String subscriberName: deliveryService) {
+            if (restrictToSubscriber != null && !restrictToSubscriber.equals(subscriberName)) {
+                continue;
+            }
+            Integer id = hmSubscriberConfigs.get(subscriberName).getRemoteSubscriberId();
+            if (id == null) {
+                deliveryErrors.put(subscriberName, "its db_subscriber config row has no remote_subscriber_id");
+                continue;
+            }
+            try {
+                for (LastDataInSubscriber p: SubscriberDeliveryClient.get().lastData(id.intValue(), subscriberName, authorization)) {
+                    CacheKey key = new CacheKey(p.getServiceId(), p.getSystemId());
+                    hmOutboundWrite.computeIfAbsent(key, k -> new HashMap<>()).put(subscriberName, p);
+                }
+            } catch (SubscriberDeliveryClient.NotAvailable ex) {
+                LOG.warn("Last data of subscriber {} from vhp-subscriber: {}", subscriberName, ex.getMessage());
+                deliveryErrors.put(subscriberName, ex.getMessage());
+            }
         }
     }
 
@@ -146,6 +182,9 @@ public class LastDataCache {
             SubscriberConfig config = SubscriberConfig.readFromJson(subscriberName, json);
 
             hmSubscriberConfigs.put(subscriberName, config);
+            if ("vhp-subscriber".equals(json.path("delivery").asText(null))) {
+                deliveryService.add(subscriberName);
+            }
         }
 
     }
@@ -229,8 +268,8 @@ public class LastDataCache {
         SubscriberConfig config = hmSubscriberConfigs.get(subscriberName);
         Integer remoteSubscriberId = config.getRemoteSubscriberId();
 
-        //if not a remote subscriber feed, then skip
-        if (remoteSubscriberId == null) {
+        //if not a remote subscriber feed, then skip; vhp-subscriber's subscribers have nothing in data_generator
+        if (remoteSubscriberId == null || deliveryService.contains(subscriberName)) {
             return;
         }
 
@@ -258,6 +297,15 @@ public class LastDataCache {
 
         //to keep the data_generator DB tidy, delete these audits out, now we've copied them
         dataGeneratorDal.deleteLastMessagesWritten(remoteSubscriberId.intValue(), maxDateWritten);
+    }
+
+    public boolean usesDeliveryService(String subscriberName) {
+        return deliveryService.contains(subscriberName);
+    }
+
+    /** Why vhp-subscriber's last data of this subscriber couldn't be read; null if it could, or it isn't one of its subscribers */
+    public String getDeliveryError(String subscriberName) {
+        return deliveryErrors.get(subscriberName);
     }
 
     public SubscriberConfig getSubscriberConfig(String subscriberName) {

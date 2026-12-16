@@ -14,7 +14,11 @@
       <DataTable v-else :value="subscribers" size="small" stripedRows @row-click="open($event.data)" class="clickable-rows">
         <Column header="Subscriber" style="width: 20%">
           <template #body="{ data }">
-            <div class="bold">{{ data.name }}</div>
+            <div class="bold">{{ data.name }}
+              <Tag v-if="data.deliveryService" value="vhp-subscriber" severity="info"
+                   v-tooltip="'Delivered by vhp-subscriber: see Subscriber Delivery'" />
+              <Tag v-if="data.deliveryError" severity="warn" value="Last data?" v-tooltip="data.deliveryError" />
+            </div>
             <div class="muted">{{ data.description }}</div>
           </template>
         </Column>
